@@ -41,6 +41,9 @@ criterion = { version = "0.5", default-features = false, features = [
 
 tempfile = "3"
 
+# 构建期（仅 gateway-ctp 的 `ctp` feature 真正调用，未启用时不编译 C++）
+cc = "1"
+
 [workspace.lints.rust]
 unsafe_code = "warn"
 unused_must_use = "deny"

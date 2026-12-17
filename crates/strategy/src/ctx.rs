@@ -1111,14 +1111,8 @@ mod tests {
         ctx.begin_bar(&bar(3000.0), &[], Account::new(Money::ZERO));
         // FAK 缺限价 → 拒绝；止损缺触发价 → 拒绝。
         ctx.submit(
-            yixin_core::OrderRequest::fak(
-                id.clone(),
-                Direction::Buy,
-                Offset::Open,
-                Price(3000),
-                1,
-            )
-            .with_price(None),
+            yixin_core::OrderRequest::fak(id.clone(), Direction::Buy, Offset::Open, Price(3000), 1)
+                .with_price(None),
         );
         ctx.submit(yixin_core::OrderRequest {
             instrument: id.clone(),

@@ -7,9 +7,7 @@
 //! - 成交价被涨跌停价钳制（不可能成交在板外）。
 
 use chrono::{NaiveDate, NaiveDateTime};
-use yixin_core::{
-    Bar, Direction, InstrumentSpec, OrderId, OrderRequest, OrderType, Price, Tick,
-};
+use yixin_core::{Bar, Direction, InstrumentSpec, OrderId, OrderRequest, OrderType, Price, Tick};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingOrder {

@@ -6,9 +6,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use yixin_core::{
-    CommissionRate, InstrumentId, InstrumentSpec, OptionSpec, Session, SpecSource,
-};
+use yixin_core::{CommissionRate, InstrumentId, InstrumentSpec, OptionSpec, Session, SpecSource};
 
 use crate::error::{DataError, Result};
 

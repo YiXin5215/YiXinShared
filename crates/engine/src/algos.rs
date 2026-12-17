@@ -203,10 +203,7 @@ pub struct AlgoBook {
 
 impl AlgoBook {
     /// 子单在途数量（已发未成交），按父单 ID 汇总。
-    pub fn inflight(
-        &self,
-        orders: &HashMap<OrderId, yixin_core::Order>,
-    ) -> HashMap<u64, i64> {
+    pub fn inflight(&self, orders: &HashMap<OrderId, yixin_core::Order>) -> HashMap<u64, i64> {
         let mut out: HashMap<u64, i64> = HashMap::new();
         for algo in &self.algos {
             let mut qty = 0;

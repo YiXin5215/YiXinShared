@@ -1,6 +1,6 @@
 [package]
 name = "yixin-engine"
-description = "交易引擎内核：账户簿、撮合、本地算法单与引擎错误类型（回测/实盘共用）"
+description = "交易引擎：账户簿、撮合、本地算法单、回测/实盘循环、优化、报告与指标（回测/实盘共用）"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,14 +10,17 @@ publish.workspace = true
 [dependencies]
 yixin-core = { workspace = true }
 yixin-strategy = { workspace = true }
+yixin-risk = { workspace = true }
 chrono = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
 ts-rs = { workspace = true }
+tracing = { workspace = true }
+rayon = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
-toml = { workspace = true }
+tempfile = { workspace = true }
 
 [lints]
 workspace = true

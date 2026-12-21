@@ -27,6 +27,7 @@ thiserror = "2"
 tracing = "0.1"
 crossbeam-channel = "0.5"
 rhai = { version = "1.27", features = ["sync"] }
+rayon = "1"
 
 # 列式数据：只开纯 Rust 的 snappy 压缩，避免 zstd/brotli/lz4 的 C 依赖。
 arrow = { version = "60", default-features = false }

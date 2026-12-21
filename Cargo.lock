@@ -1603,6 +1603,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "yixin-gateway-api"
+version = "0.1.0"
+dependencies = [
+ "yixin-core",
+ "yixin-gateway-ctp",
+]
+
+[[package]]
 name = "yixin-gateway-ctp"
 version = "0.1.0"
 dependencies = [

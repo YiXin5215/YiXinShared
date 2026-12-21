@@ -335,7 +335,7 @@ impl BacktestEngine {
         let step = (total / 100).max(1);
 
         for (i, tick) in ticks.iter().enumerate() {
-            let bucket = tick.dt.timestamp().div_euclid(bar_seconds);
+            let bucket = tick.dt.and_utc().timestamp().div_euclid(bar_seconds);
             // bar 边界：先合成上一段 bar 并驱动 on_bar（持仓沿用当前状态）。
             if let Some(acc) = accs.get(&tick.instrument) {
                 if acc.bucket != bucket {

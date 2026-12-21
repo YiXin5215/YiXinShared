@@ -1,0 +1,115 @@
+{
+  "metrics": {
+    "annualized_return_pct": 0.3252411193226612,
+    "attribution": [
+      {
+        "contribution_pct": 100,
+        "fees": 11.5,
+        "instrument": "CZCE.TA701",
+        "net": 1818.5,
+        "profit_factor": 2.6339285714285716,
+        "realized_pnl": 1830,
+        "trade_count": 4,
+        "win_rate": 75
+      }
+    ],
+    "avg_loss": -1120,
+    "avg_trade_pnl": 457.5,
+    "avg_win": 983.3333333333334,
+    "bars": 143,
+    "best_trade": 2030,
+    "calmar": 0.8209985143578437,
+    "commission_total": 11.5,
+    "end": "2026-12-18",
+    "exposure_pct": 0.1540229154786779,
+    "fee_ratio_pct": 0.0049967412557028025,
+    "final_equity": 1001818.5,
+    "loss_count": 1,
+    "max_consecutive_losses": 1,
+    "max_consecutive_wins": 3,
+    "max_drawdown_amount": 3984.5200000000186,
+    "max_drawdown_days": 53,
+    "max_drawdown_pct": 0.39615311554741783,
+    "max_single_loss": -1120,
+    "monthly_returns": [
+      {
+        "equity_end": 1000000,
+        "month": "2026-05",
+        "pnl": 0,
+        "return_pct": 0
+      },
+      {
+        "equity_end": 1000000,
+        "month": "2026-06",
+        "pnl": 0,
+        "return_pct": 0
+      },
+      {
+        "equity_end": 1000878.65,
+        "month": "2026-07",
+        "pnl": 878.6500000000233,
+        "return_pct": 0.08786499999999808
+      },
+      {
+        "equity_end": 1000914.48,
+        "month": "2026-08",
+        "pnl": 65.82999999995809,
+        "return_pct": 0.006577418074149577
+      },
+      {
+        "equity_end": 1003153.02,
+        "month": "2026-09",
+        "pnl": 1850,
+        "return_pct": 0.1847592549955479
+      },
+      {
+        "equity_end": 1005083.02,
+        "month": "2026-10",
+        "pnl": -720,
+        "return_pct": -0.07158459317412325
+      },
+      {
+        "equity_end": 1002941.46,
+        "month": "2026-11",
+        "pnl": -1561.5600000000559,
+        "return_pct": -0.15545597861916782
+      },
+      {
+        "equity_end": 1001818.5,
+        "month": "2026-12",
+        "pnl": -1211.4499999999534,
+        "return_pct": -0.12077904553099428
+      }
+    ],
+    "payoff_ratio": 0.8779761904761905,
+    "profit_factor": 2.6339285714285716,
+    "recovery_factor": 0.4563912340758715,
+    "sharpe": 0.4663797874188176,
+    "slippage_ratio_pct": 0.03475993917010645,
+    "slippage_total": 80,
+    "sortino": 0.7610874961672147,
+    "start": "2026-05-27",
+    "total_return_pct": 0.18184999999999452,
+    "trade_count": 4,
+    "trading_days": 141,
+    "turnover": 230150,
+    "win_count": 3,
+    "win_rate_pct": 75,
+    "worst_trade": -1120
+  },
+  "final_account": {
+    "available": 100181850,
+    "balance": 100181850,
+    "commission": 1150,
+    "equity": 100181850,
+    "frozen": 0,
+    "initial_balance": 100000000,
+    "margin": 0,
+    "realized_pnl": 183000,
+    "slippage": 8000,
+    "unrealized_pnl": 0
+  },
+  "trade_count": 8,
+  "risk_reject_count": 0,
+  "bars_processed": 142
+}

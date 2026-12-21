@@ -6,7 +6,7 @@
 #   scripts/golden_baseline.sh compare [快照目录]   # 与基线对比（忽略空字段）
 #
 # 环境变量:
-#   BASELINE_INSTRUMENT  回测合约（默认 SHFE.rb）
+#   BASELINE_INSTRUMENT  覆盖三个产品各自的基线合约（默认 trader/arbitrage=CZCE.TA701，scope=SHFE.rb）
 #   BASELINE_PERIOD      回测周期（默认 1d）
 #   BASELINE_STRATEGY    策略（默认 sma；Arbitrage 的价差策略无法跨产品比较）
 #   REPO_ROOT            产品仓上级目录（默认 /d/Project 或 D:/Project）
@@ -16,23 +16,28 @@ set -euo pipefail
 MODE="${1:-compare}"
 SNAP_DIR="${2:-$(cd "$(dirname "$0")/.." && pwd)/baselines}"
 
-INSTRUMENT="${BASELINE_INSTRUMENT:-SHFE.rb}"
 PERIOD="${BASELINE_PERIOD:-1d}"
 STRATEGY="${BASELINE_STRATEGY:-sma}"
 if [ -z "${REPO_ROOT:-}" ]; then
   if [ -d /d/Project/YiXinTrader ]; then REPO_ROOT=/d/Project; else REPO_ROOT=D:/Project; fi
 fi
 
+# 各仓本地数据集不同（Trader/Arbitrage 无 SHFE.rb，Scope 只有 SHFE.rb），
+# 基线按产品各自固定合约，跨时间对比才有意义。
 PRODUCTS=(
-  "trader|$REPO_ROOT/YiXinTrader|yixin-trader-cli"
-  "arbitrage|$REPO_ROOT/YiXinArbitrage|yixin-arbitrage-cli"
-  "scope|$REPO_ROOT/YiXinScope|yixin-scope-cli"
+  "trader|$REPO_ROOT/YiXinTrader|yixin-trader-cli|yixin-trader|${BASELINE_INSTRUMENT:-CZCE.TA701}"
+  "arbitrage|$REPO_ROOT/YiXinArbitrage|yixin-arbitrage-cli|yixin-arbitrage|${BASELINE_INSTRUMENT:-CZCE.TA701}"
+  "scope|$REPO_ROOT/YiXinScope|yixin-scope-cli|yixin-scope|${BASELINE_INSTRUMENT:-SHFE.rb}"
 )
 
 # 从完整结果提取快照：指标 + final_account + 成交/拒单笔数 + bars 数。
 read -r -d '' EXTRACT_JS <<'EOF' || true
 const fs = require("fs");
-const raw = JSON.parse(fs.readFileSync(0, "utf8"));
+// CLI 会先往 stdout 打一行 tracing 日志，JSON 从第一个 `{` 开始。
+const text = fs.readFileSync(0, "utf8");
+const start = text.indexOf("{");
+if (start < 0) { console.error("输出里没有 JSON"); process.exit(2); }
+const raw = JSON.parse(text.slice(start));
 if (raw.schema_version !== 1) { console.error("bad schema_version: " + raw.schema_version); process.exit(2); }
 const d = raw.data;
 const snap = {
@@ -48,7 +53,7 @@ EOF
 # 对比两份快照，数字容差 1e-6（相对）。
 read -r -d '' DIFF_JS <<'EOF' || true
 const fs = require("fs");
-const [aPath, bPath] = process.argv.slice(2);
+const [aPath, bPath] = process.argv.slice(-2);
 const clean = (v) => {
   if (v === null || v === "") return undefined;
   if (Array.isArray(v)) { if (!v.length) return undefined; return v.map(clean); }
@@ -92,15 +97,15 @@ console.log("一致");
 EOF
 
 capture_one() {
-  local name="$1" repo="$2" pkg="$3" out="$4"
-  echo "== [$name] $repo" >&2
+  local name="$1" repo="$2" pkg="$3" bin="$4" instrument="$5" out="$6"
+  echo "== [$name] $repo ($instrument)" >&2
   if [ "${BUILD:-1}" != "0" ]; then
     (cd "$repo" && cargo build -p "$pkg" --quiet)
   fi
-  local bin="$repo/target/debug/${pkg}.exe"
-  [ -x "$bin" ] || bin="$repo/target/debug/${pkg}"
-  (cd "$repo" && "$bin" backtest --json --full \
-      --instrument "$INSTRUMENT" --period "$PERIOD" --strategy "$STRATEGY") \
+  local binpath="$repo/target/debug/${bin}.exe"
+  [ -x "$binpath" ] || binpath="$repo/target/debug/${bin}"
+  (cd "$repo" && "$binpath" backtest --json --full \
+      --instrument "$instrument" --period "$PERIOD" --strategy "$STRATEGY") \
     | node -e "$EXTRACT_JS" > "$out"
 }
 
@@ -108,8 +113,8 @@ mkdir -p "$SNAP_DIR"
 case "$MODE" in
   capture)
     for spec in "${PRODUCTS[@]}"; do
-      IFS='|' read -r name repo pkg <<< "$spec"
-      capture_one "$name" "$repo" "$pkg" "$SNAP_DIR/$name.json"
+      IFS='|' read -r name repo pkg bin instrument <<< "$spec"
+      capture_one "$name" "$repo" "$pkg" "$bin" "$instrument" "$SNAP_DIR/$name.json"
       echo "   -> $SNAP_DIR/$name.json"
     done
     ;;
@@ -118,13 +123,13 @@ case "$MODE" in
     trap 'rm -rf "$tmp"' EXIT
     rc=0
     for spec in "${PRODUCTS[@]}"; do
-      IFS='|' read -r name repo pkg <<< "$spec"
+      IFS='|' read -r name repo pkg bin instrument <<< "$spec"
       if [ ! -f "$SNAP_DIR/$name.json" ]; then
         echo "[$name] 缺少基线快照 $SNAP_DIR/$name.json，请先 capture"
         rc=1
         continue
       fi
-      capture_one "$name" "$repo" "$pkg" "$tmp/$name.json" || { rc=1; continue; }
+      capture_one "$name" "$repo" "$pkg" "$bin" "$instrument" "$tmp/$name.json" || { rc=1; continue; }
       echo -n "[$name] "
       node -e "$DIFF_JS" "$SNAP_DIR/$name.json" "$tmp/$name.json" || rc=1
     done

@@ -290,7 +290,8 @@ impl Strategy for ScriptStrategy {
 /// 调用方可以先跑本函数分流，再构造对应宿主，不产生二次编译开销的问题
 /// 只在分流处多一次编译，脚本都很小、成本可忽略。
 pub fn is_portfolio_script(source: &str) -> Result<bool> {
-    let engine = Engine::new();
+    // 与真实宿主共用同一套引擎限制，避免复杂脚本在分流阶段被默认表达式深度上限误拒。
+    let engine = script_engine();
     let ast = engine
         .compile(source)
         .map_err(|e| StrategyError::Compile(format!("{e}")))?;
@@ -2043,6 +2044,57 @@ fn on_bar(ctx, bar) { }
             is_portfolio_script("fn on_bars( {"),
             Err(StrategyError::Compile(_))
         ));
+    }
+
+    #[test]
+    fn is_portfolio_script_accepts_complex_factor_script() {
+        // 因子脚本里的嵌套窗口计算会超过 Rhai 默认表达式深度，分流编译必须与宿主一致。
+        let src = r#"
+fn __nan() {
+    let big = 1e308 * 10.0;
+    return big - big;
+}
+fn __ok(x) {
+    return (x * 0.0) == 0.0;
+}
+fn __zscore(xs, n) {
+    let out = [];
+    let len = xs.len();
+    for i in 0..len {
+        let v = __nan();
+        if i + 1 >= n {
+            let ok = true;
+            let sum = 0.0;
+            for j in 0..n {
+                let x = xs[i - n + 1 + j];
+                if !__ok(x) {
+                    ok = false;
+                }
+                sum += x;
+            }
+            if ok {
+                let mean = sum / (n * 1.0);
+                let ss = 0.0;
+                for j in 0..n {
+                    let d = xs[i - n + 1 + j] - mean;
+                    ss += d * d;
+                }
+                let sd = sqrt(ss / (n * 1.0));
+                if sd > 0.0 {
+                    let r = (xs[i] - mean) / sd;
+                    if __ok(r) {
+                        v = r;
+                    }
+                }
+            }
+        }
+        out.push(v);
+    }
+    return out;
+}
+fn on_bar(ctx, bar) { }
+"#;
+        assert!(!is_portfolio_script(src).unwrap());
     }
 
     /* ---------- M2-1/M2-2/M2-3/M2-5：脚本回调与撤单 API ---------- */

@@ -9,6 +9,13 @@
 3. `git tag vX.Y.Z`，推送到 GitHub 远端与本地裸仓（产品本地构建通过 `.cargo/config.toml` 源替换到本地裸仓同名 tag，无需访问远端）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag；根与 `src-tauri` 的 `Cargo.lock` 中使用同一 tag 的 `git+` 源与锁定提交，本地 `.cargo/config.toml` 源替换、`ci.yml` 的共享仓 `ref` 同步改 tag，然后跑全量测试。
 
+## [v0.22.1] - 2026-12-22
+
+### 修复
+
+- `yixin-strategy`：`is_portfolio_script` 分流编译改用与宿主一致的引擎限制，
+  复杂因子脚本不再因 Rhai 默认表达式深度上限被误拒。
+
 ## [v0.22.0] - 2026-12-22
 
 ### 新增

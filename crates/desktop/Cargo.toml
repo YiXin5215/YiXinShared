@@ -20,6 +20,7 @@ yixin-app = { workspace = true }
 yixin-gateway-ctp = { workspace = true }
 yixin-strategy-trading = { workspace = true }
 
+crossbeam-channel = { workspace = true }
 chrono = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -4,6 +4,7 @@ pub mod backtest;
 pub mod compliance;
 pub mod instances;
 pub mod orders;
+pub mod session;
 pub mod strategy;
 
 pub use backtest::{
@@ -23,6 +24,10 @@ pub use orders::{
     close_position, emergency_stop, latest_position_snapshot, list_position_snapshots,
     modify_order, place_order, portfolio_var, resume_algo, resume_trading, set_position_stop,
     spawn_algo,
+};
+pub use session::{
+    LiveSynthesis, STOP_WAIT, TradingPoll, TradingSnapshot, ensure_config_loaded, reconcile_now,
+    start_ctp_trading, start_paper, stop_trading, trading_poll, trading_snapshot,
 };
 pub use strategy::{
     check_quality, list_strategies, param_defaults, param_schema, read_strategy, save_strategy,

@@ -9,6 +9,18 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（本地构建通过 `[patch]` 指向工作区源码，无需推送）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag，并跑全量测试。
 
+## [v0.14.0] - 2026-12-22
+
+### 新增
+
+- `yixin-desktop`：`commands::strategy_trading::session` 上移单会话产品的交易会话生命周期（S4 第六步）：
+  - `start_paper` / `start_ctp_trading` 统一启动配置错误门禁、会话占位竞态保护、
+    回放计划与 CTP 周期驱动/行情订阅/断流熔断、K 线合成落盘（`LiveSynthesis`）、
+    200ms 快照限频与停止收尾；策略端按开关并入实例合约并在网关启动前恢复实例。
+  - `stop_trading`、`reconcile_now`、`trading_snapshot`、`trading_poll` 与
+    `TradingSnapshot`/`TradingPoll` DTO 上移，事件经 `DesktopHost` 输出。
+  - 单会话产品的 CTP 会话启动补齐启动配置解析失败拒绝，并按账户名给出缺失提示。
+
 ## [v0.13.0] - 2026-12-22
 
 ### 新增

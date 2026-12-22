@@ -1,0 +1,79 @@
+on:
+  workflow_call:
+    inputs:
+      product:
+        required: true
+        type: string
+    secrets:
+      products_token:
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  products:
+    name: Product compatibility
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ws/YiXinShared
+      - uses: actions/checkout@v4
+        with:
+          repository: YiXin5215/${{ inputs.product }}
+          token: ${{ secrets.products_token }}
+          path: ws/${{ inputs.product }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ws/${{ inputs.product }} -> target
+      # 产品仓依赖固定指向 GitHub 共享仓；兼容矩阵用 `.cargo/config.toml`
+      # 将共享依赖 patch 到同级的当前 Shared 检出，校验本次改动不破坏产品。
+      - name: Point shared deps at sibling checkout
+        shell: pwsh
+        working-directory: ws/${{ inputs.product }}
+        run: |
+          New-Item -ItemType Directory -Force .cargo | Out-Null
+          @'
+          [patch."https://github.com/YiXin5215/YiXinShared.git"]
+          yixin-core = { path = "../YiXinShared/crates/core" }
+          yixin-strategy = { path = "../YiXinShared/crates/strategy" }
+          yixin-data = { path = "../YiXinShared/crates/data" }
+          yixin-engine = { path = "../YiXinShared/crates/engine" }
+          yixin-gateway-ctp = { path = "../YiXinShared/crates/gateway-ctp" }
+          yixin-gateway-api = { path = "../YiXinShared/crates/gateway-api" }
+          yixin-risk = { path = "../YiXinShared/crates/risk" }
+          yixin-app = { path = "../YiXinShared/crates/app" }
+          yixin-strategy-trading = { path = "../YiXinShared/crates/strategy-trading" }
+          yixin-desktop = { path = "../YiXinShared/crates/desktop" }
+          '@ | Set-Content -Encoding utf8 .cargo/config.toml
+      - name: Test ${{ inputs.product }}
+        working-directory: ws/${{ inputs.product }}
+        run: cargo test --workspace
+      # 桌面壳是独立工作区，单独校验共享层改动仍能通过壳层编译与命令导出。
+      - name: Stub UI dist
+        shell: pwsh
+        working-directory: ws/${{ inputs.product }}
+        run: New-Item -ItemType Directory -Force ui/dist | Out-Null
+      - name: Check ${{ inputs.product }} desktop shell
+        working-directory: ws/${{ inputs.product }}
+        run: cargo check --manifest-path src-tauri/Cargo.toml
+      # 兼容矩阵同时用同级 Shared 检出同步并构建产品 UI，防止共享 UI 改动只在产品仓才暴露问题。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ws/${{ inputs.product }}/ui/package-lock.json
+      - name: Install ${{ inputs.product }} UI deps
+        working-directory: ws/${{ inputs.product }}/ui
+        run: npm ci
+      - name: Test ${{ inputs.product }} UI
+        working-directory: ws/${{ inputs.product }}/ui
+        run: npm test
+      - name: Build ${{ inputs.product }} UI
+        working-directory: ws/${{ inputs.product }}/ui
+        run: npm run build

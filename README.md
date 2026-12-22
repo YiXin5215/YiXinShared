@@ -8,20 +8,43 @@ YiXin 量化各产品仓（YiXinTrader / YiXinArbitrage / YiXinScope）共用的
 | `yixin-strategy` | Strategy trait、StrategyCtx、原生策略、Rhai 脚本宿主与指标库 |
 | `yixin-data` | 数据层：Parquet 行情读写、合约规格表、主力连续拼接、tick 落盘、质量校验 |
 | `yixin-engine` | 交易引擎内核：账户簿、撮合、本地算法单与引擎错误类型 |
+| `yixin-gateway-ctp` | CTP 行情/交易网关（`ctp` feature 门控，依赖私有 CTP SDK） |
+| `yixin-gateway-api` | 网关抽象 trait 与路由 |
+| `yixin-risk` | 事前风控引擎与日内熔断 |
+| `yixin-app` | 应用基础层：配置、DTO 契约、数据服务与模块注册 |
+| `yixin-strategy-trading` | 策略交易业务服务、会话生命周期与持久化 |
+| `yixin-desktop` | 桌面壳共享核心：命令逻辑、状态与生命周期 |
+
+`ui/` 目录是共享前端层 `@yixin/ui`（组件、hooks、API 与格式化），由各产品仓通过
+`scripts/sync-shared.mjs` 同步到 `ui/src/shared`。
 
 ## 引用方式
 
-产品仓以 git 依赖 + 版本 tag 引用（发布形态），本地开发通过各仓根 `Cargo.toml` 的
-`[patch]` 指到本目录的 `crates/*`，改完无需重新打 tag 即可生效。
+产品仓以 git 依赖 + 版本 tag 引用（发布形态），全部 `yixin-*` 必须锁定同一个 tag，
+避免同一 crate 被解析出两份导致类型不兼容。
 
 ```toml
 # 产品仓 Cargo.toml
 [workspace.dependencies]
-yixin-core = { git = "https://github.com/YiXin5215/YiXinShared.git", tag = "v0.1.0" }
-
-[patch."https://github.com/YiXin5215/YiXinShared.git"]
-yixin-core = { path = "../YiXinShared/crates/core" }
+yixin-core = { git = "https://github.com/YiXin5215/YiXinShared.git", tag = "v0.22.0" }
 ```
+
+本地开发不改清单，各产品仓用不入库的 `.cargo/config.toml` 把远端源替换到本地裸仓同名 tag：
+
+```toml
+# 产品仓 .cargo/config.toml（已 gitignore）
+[source.shared-origin]
+git = "https://github.com/YiXin5215/YiXinShared.git"
+tag = "v0.22.0"
+replace-with = "local-shared"
+
+[source.local-shared]
+git = "file:///D:/Project/YiXinShared.git"
+tag = "v0.22.0"
+```
+
+修改共享层后需在本地裸仓推送 `main` 与新 tag，产品仓同步改 4 处 tag（根 `Cargo.toml`、
+`src-tauri/Cargo.toml`、`ci.yml` 共享仓 `ref`、`.cargo/config.toml`）并更新 `Cargo.lock`。
 
 ## 约定
 

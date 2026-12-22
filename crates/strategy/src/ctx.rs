@@ -24,6 +24,7 @@ pub struct SeriesPoint {
     pub low: f64,
     pub close: f64,
     pub volume: i64,
+    pub open_interest: i64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -179,6 +180,7 @@ impl StrategyCtx {
             low: bar.low.to_f64(tick),
             close: bar.close.to_f64(tick),
             volume: bar.volume,
+            open_interest: bar.open_interest,
         };
         let max = g.max_points;
         let series = g.series.entry(bar.instrument.clone()).or_default();
@@ -255,6 +257,7 @@ impl StrategyCtx {
                 last.low = last.low.min(p.low);
                 last.close = p.close;
                 last.volume = last.volume.saturating_add(p.volume);
+                last.open_interest = p.open_interest;
                 return;
             }
         }
@@ -392,6 +395,21 @@ impl StrategyCtx {
                     .take(n)
                     .rev()
                     .map(|p| p.volume as f64)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    pub fn open_interest_series(&self, id: &InstrumentId, n: usize) -> Vec<f64> {
+        let g = self.lock();
+        g.series
+            .get(id)
+            .map(|s| {
+                s.iter()
+                    .rev()
+                    .take(n)
+                    .rev()
+                    .map(|p| p.open_interest as f64)
                     .collect()
             })
             .unwrap_or_default()

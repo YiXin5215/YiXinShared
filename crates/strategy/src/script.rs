@@ -654,6 +654,19 @@ fn build_engine(vars: VarStore) -> Engine {
             .map(Dynamic::from)
             .collect()
     });
+    engine.register_fn(
+        "open_interest_series",
+        |ctx: &mut ScriptCtx, n: i64| -> Array {
+            let Some(id) = ctx.0.current_instrument() else {
+                return Array::new();
+            };
+            ctx.0
+                .open_interest_series(&id, n.max(0) as usize)
+                .into_iter()
+                .map(Dynamic::from)
+                .collect()
+        },
+    );
     engine.register_fn("bar_at", |ctx: &mut ScriptCtx, offset: i64| -> Map {
         let Some(id) = ctx.0.current_instrument() else {
             return Map::new();
@@ -1345,10 +1358,11 @@ fn point_to_map(p: &SeriesPoint, id: &InstrumentId) -> Map {
     m.insert("low".into(), Dynamic::from(p.low));
     m.insert("close".into(), Dynamic::from(p.close));
     m.insert("volume".into(), Dynamic::from(p.volume));
+    m.insert("open_interest".into(), Dynamic::from(p.open_interest));
     m
 }
 
-/// 序列字段名 → 取值：`open` / `high` / `low` / `close` / `volume`。
+/// 序列字段名 → 取值：`open` / `high` / `low` / `close` / `volume` / `open_interest`。
 ///
 /// 未知字段返回 `None`，脚本拿到空数组即可判断参数写错了，不会静默取错价格。
 fn series_field(p: &SeriesPoint, field: &str) -> Option<f64> {
@@ -1358,6 +1372,7 @@ fn series_field(p: &SeriesPoint, field: &str) -> Option<f64> {
         "low" => Some(p.low),
         "close" => Some(p.close),
         "volume" | "vol" => Some(p.volume as f64),
+        "open_interest" | "oi" => Some(p.open_interest as f64),
         _ => None,
     }
 }

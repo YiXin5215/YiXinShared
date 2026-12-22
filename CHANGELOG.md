@@ -6,8 +6,22 @@
 
 1. 在 `main` 上完成改动并通过 `cargo test --workspace` 与 CI 门禁。
 2. 更新本文件，按语义化版本提升 `[workspace.package] version`（0.x 破坏性变更升次版本号）。
-3. `git tag vX.Y.Z`，推送到本地裸仓与远端（产品本地构建通过 `.cargo/config.toml` 源替换到本地裸仓同名 tag，无需访问远端）。
-4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag；根与 `src-tauri` 的 `Cargo.lock` 中使用同一 tag 的 `git+` 源与锁定提交，本地 `.cargo/config.toml` 源替换同步改 tag，然后跑全量测试。
+3. `git tag vX.Y.Z`，推送到 GitHub 远端与本地裸仓（产品本地构建通过 `.cargo/config.toml` 源替换到本地裸仓同名 tag，无需访问远端）。
+4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag；根与 `src-tauri` 的 `Cargo.lock` 中使用同一 tag 的 `git+` 源与锁定提交，本地 `.cargo/config.toml` 源替换、`ci.yml` 的共享仓 `ref` 同步改 tag，然后跑全量测试。
+
+## [v0.22.0] - 2026-12-22
+
+### 新增
+
+- `yixin-strategy`：`SeriesPoint` 增加 `open_interest`（持仓量）字段，`StrategyCtx` 新增
+  `open_interest_series`，Rhai 脚本可调用同名函数，`point_to_map` 同步输出 `open_interest`。
+- `@yixin/ui`：新增共享分隔条组件 `Splitter` 与交易台布局 hook `useDeskLayout`。
+
+### 工程与 CI
+
+- 兼容矩阵默认只校验公开产品仓 `YiXinTrader`；私有产品仓需设置仓库变量
+  `COMPAT_PRIVATE=true` 并提供 `PRODUCTS_TOKEN` 后启用。
+- 全部共享 crate 与 `@yixin/ui` 版本号统一为 `0.22.0`。
 
 ## [v0.21.0] - 2026-12-22
 

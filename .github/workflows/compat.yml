@@ -19,7 +19,7 @@ jobs:
     with:
       product: ${{ matrix.product }}
     secrets:
-      products_token: ${{ github.token }}
+      products_token: ${{ secrets.GITHUB_TOKEN }}
   private:
     name: Compat (${{ matrix.product }})
     # 私有产品仓默认跳过；在仓库 Variables 设置 COMPAT_PRIVATE=true，

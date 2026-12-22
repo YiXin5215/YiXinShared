@@ -11,7 +11,24 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
-## [未发布]
+## [v0.23.0] - 2026-12-22
+
+### 新增
+
+- `@yixin/ui` 上移交易台与回测研究通用组件（S5-b 第一批，取自 Trader/Scope 共有实现）：
+  `Chart`（KLineChart）、`Watchlist`、`Trading` 聚合、`components/trading/*`
+  （PositionsTable / TradeTicket / OrderJournalPanel / header / analytics / orders / ConnTimeline）、
+  `hooks/useMarketFeed`、`BacktestForm`、`BacktestResultView`、`PositionHistory`、
+  `pages/BacktestPage`、`pages/OptimizePage`；产品仓仅保留一行 re-export shim。
+  - `orders.tsx` 采用 Trader donor：补齐柜台拒单场景标签与柜台委托号/交易所单号列。
+  - `ConnTimeline` 新增 `logFile` 属性由产品传入日志文件模式，并采用 Trader 的「连接成功/重连成功」区分。
+  - `KLineChart` 新增 `indicatorSettingsKey` 属性，缺省沿用 `yixintrader.indicatorSettings.v1`
+    以兼容既有设置；共享指标库导出 `DEFAULT_INDICATOR_SETTINGS_KEY`。
+- 共享 API 聚合与公共命令补齐：`api.ts` 聚合模块、`tradingSnapshot` / `tradeJournalExport` /
+  `orderJournalExport`、`strategyParamSchema` / `cancelBacktest`、`onBacktestProgress` / `BacktestProgress`；
+  产品薄包装只保留产品专属命令（Scope 的多账户可选 `account` 参数覆盖保持兼容）。
+- `ScriptParamSpec` 在共享层内联声明（与 `yixin-app` DTO 同形），未暴露该类型的产品仓也可通过类型检查。
+- Shared UI 独立门禁显式关闭 `noImplicitAny`：占位类型为 `any`，真实类型由产品仓 `tsc` 校验。
 
 ### 工程与 CI
 

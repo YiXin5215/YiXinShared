@@ -553,6 +553,9 @@ function defaultStorage(): Storage | null {
   return null;
 }
 
+/** 指标设置持久化键的默认值：保持与既有产品（Trader/Scope）的 localStorage 键兼容，产品可传自身 key 覆盖。 */
+export const DEFAULT_INDICATOR_SETTINGS_KEY = "yixintrader.indicatorSettings.v1";
+
 /**
  * 读取持久化的指标设置；任何解析/结构错误都回退默认设置，保证图表可正常打开。
  * storage 参数可注入以便测试；默认使用浏览器 localStorage（不可用时返回默认值）。

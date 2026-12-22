@@ -29,3 +29,14 @@ export function onMdBar(cb: (bar: MdBar) => void): Promise<UnlistenFn> {
 export function onMdStatus(cb: (status: MdStatus) => void): Promise<UnlistenFn> {
   return listen<MdStatus>("md-status", (e) => cb(e.payload));
 }
+
+/** 回测进度：processed/total 为已处理的 K 线或 tick 条数。 */
+export interface BacktestProgress {
+  processed: number;
+  total: number;
+  current: string | null;
+}
+
+export function onBacktestProgress(cb: (progress: BacktestProgress) => void): Promise<UnlistenFn> {
+  return listen<BacktestProgress>("backtest-progress", (e) => cb(e.payload));
+}

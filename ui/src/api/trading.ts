@@ -8,6 +8,7 @@ import type {
   StoredPositionSnapshot,
   StrategyInstanceSpec,
   Trade,
+  TradingSnapshot,
 } from "@yixin/ui-types";
 
 /** 实盘交易公共命令：开模拟会话、实例配置查询、持仓快照、交易/合规日志与归档。 */
@@ -36,4 +37,12 @@ export const tradingApi = {
   /** 导出合规日志 CSV 到 output/，返回文件路径（报送附件用）。 */
   complianceExport: (account: string, day: string) =>
     invoke<string>("compliance_export", { account, day }),
+  /** 当前交易快照（账户/持仓/委托等）；多账户产品可覆盖为按账户查询。 */
+  tradingSnapshot: () => invoke<TradingSnapshot>("trading_snapshot"),
+  /** 导出某账户某交易日的成交明细 CSV 到 output/，返回文件路径。 */
+  tradeJournalExport: (account: string, day: string) =>
+    invoke<string>("trade_journal_export", { account, day }),
+  /** 导出某账户某交易日的委托事件 CSV 到 output/，返回文件路径。 */
+  orderJournalExport: (account: string, day: string) =>
+    invoke<string>("order_journal_export", { account, day }),
 };

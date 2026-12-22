@@ -1,6 +1,7 @@
 // 共享 UI 独立 typecheck 用的占位类型：真实类型由各产品 ts-rs 生成并通过 @yixin/ui-types 注入。
 // 仅用于 Shared 仓内 tsc --noEmit 门禁；不参与产品构建。
 declare module "@yixin/ui-types" {
+  export type Account = any;
   export type AccountInfo = any;
   export type AlertCode = any;
   export type AlertLevel = any;
@@ -8,19 +9,27 @@ declare module "@yixin/ui-types" {
   export type AppInfo = any;
   export type BacktestRequest = any;
   export type BacktestResult = any;
+  export type CancelScope = any;
   export type ClearReport = any;
   export type ComplianceEntry = any;
+  export type ConnEvent = any;
   export type ContractRow = any;
+  export type CostBreakdown = any;
   export type DataChanged = any;
   export type DataResponse = any;
   export type DatasetDetail = any;
   export type DatasetReadiness = any;
   export type DeleteReport = any;
+  export type DiffKind = any;
+  export type EquitySample = any;
   export type ExportReport = any;
+  export type GatewayHealth = any;
   export type GatewaySessionState = any;
   export type InstrumentSpec = any;
   export type JournalArchive = any;
   export type LiveSnapshot = any;
+  export type ManualOrder = any;
+  export type MarketBar = any;
   export type MarketQuote = any;
   export type MarketView = any;
   export type MdBar = any;
@@ -29,11 +38,17 @@ declare module "@yixin/ui-types" {
   export type OptimizeRequest = any;
   export type OptimizeResponse = any;
   export type OptionGreeks = any;
+  export type Order = any;
   export type OrderEvent = any;
+  export type Position = any;
+  export type PositionStopView = any;
   export type ProductView = any;
   export type QualityReport = any;
+  export type ReconcileReport = any;
   export type RiskAlert = any;
+  export type RiskStats = any;
   export type RuntimeMetrics = any;
+  export type ScriptParamSpec = any;
   export type SessionRequest = any;
   export type SinaUpdate = any;
   export type StoreQualityReport = any;
@@ -43,4 +58,5 @@ declare module "@yixin/ui-types" {
   export type SystemHealth = any;
   export type TickDayInfo = any;
   export type Trade = any;
+  export type TradingSnapshot = any;
 }

@@ -33,8 +33,12 @@ pub fn init_tracing() {
         .init();
 }
 
+/// 数据与辅助类子命令组：不依赖产品专属策略参数。
+///
+/// 产品 CLI 可只嵌入该组（如 Arbitrage 保留自定义 backtest/report/optimize/spread），
+/// 也可嵌入完整的 [`SharedCommand`]。
 #[derive(Debug, Subcommand)]
-pub enum SharedCommand {
+pub enum SharedDataCommand {
     /// 生成确定性模拟日线，写入 data/bars。
     Synth {
         #[arg(long, default_value = "SHFE.rb")]
@@ -56,32 +60,6 @@ pub enum SharedCommand {
         period: String,
         #[arg(long)]
         csv: PathBuf,
-    },
-    /// 跑一次回测。
-    Backtest {
-        #[command(flatten)]
-        market: MarketArgs,
-        #[command(flatten)]
-        strategy: StrategyArgs,
-        /// 输出完整结果（逐 bar 权益 + 成交）。
-        #[arg(long)]
-        full: bool,
-        /// 输出机器可读 JSON（默认仅指标；与 --full 同用时输出完整结果），不附加人类可读行。
-        #[arg(long)]
-        json: bool,
-        /// 同时导出 HTML 报告（可选自定义路径）。
-        #[arg(long, num_args = 0..=1, default_missing_value = "")]
-        report: Option<String>,
-    },
-    /// 导出回测 HTML 报告。
-    Report {
-        #[command(flatten)]
-        market: MarketArgs,
-        #[command(flatten)]
-        strategy: StrategyArgs,
-        /// 输出路径，默认 `output/report_<合约>_<时间>.html`。
-        #[arg(long)]
-        out: Option<PathBuf>,
     },
     /// 脚本与原生策略的成交等价性对比（转换护栏）。
     Compare {
@@ -119,6 +97,69 @@ pub enum SharedCommand {
         instrument: Option<String>,
         #[arg(long, default_value = "1d")]
         period: String,
+    },
+    /// 数据管理（不带子命令时列出数据集）。
+    Data {
+        #[command(subcommand)]
+        action: Option<DataCommand>,
+    },
+    /// 策略脚本管理（不带子命令时列出脚本）。
+    Strategies {
+        #[command(subcommand)]
+        action: Option<StrategyCommand>,
+    },
+    /// 生成模拟回放计划（bar 或 tick），校验数据与流速。
+    Replay {
+        #[arg(long)]
+        instrument: Option<String>,
+        /// 一并回放的自选合约（逗号分隔，含主合约）。
+        #[arg(long, value_delimiter = ',')]
+        instruments: Vec<String>,
+        #[arg(long, default_value = "1d")]
+        period: String,
+        #[arg(long)]
+        from: Option<String>,
+        #[arg(long)]
+        to: Option<String>,
+        /// 回放间隔毫秒（bar 默认 60，tick 默认 100）。
+        #[arg(long)]
+        interval_ms: Option<u64>,
+        /// 改用 tick 库回放。
+        #[arg(long)]
+        tick: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SharedCommand {
+    /// 数据与辅助类子命令（synth / import / compare / quality / data / strategies / replay）。
+    #[command(flatten)]
+    Data(SharedDataCommand),
+    /// 跑一次回测。
+    Backtest {
+        #[command(flatten)]
+        market: MarketArgs,
+        #[command(flatten)]
+        strategy: StrategyArgs,
+        /// 输出完整结果（逐 bar 权益 + 成交）。
+        #[arg(long)]
+        full: bool,
+        /// 输出机器可读 JSON（默认仅指标；与 --full 同用时输出完整结果），不附加人类可读行。
+        #[arg(long)]
+        json: bool,
+        /// 同时导出 HTML 报告（可选自定义路径）。
+        #[arg(long, num_args = 0..=1, default_missing_value = "")]
+        report: Option<String>,
+    },
+    /// 导出回测 HTML 报告。
+    Report {
+        #[command(flatten)]
+        market: MarketArgs,
+        #[command(flatten)]
+        strategy: StrategyArgs,
+        /// 输出路径，默认 `output/report_<合约>_<时间>.html`。
+        #[arg(long)]
+        out: Option<PathBuf>,
     },
     /// 参数网格 / 随机 / 遗传优化。
     Optimize {
@@ -173,36 +214,6 @@ pub enum SharedCommand {
         /// 输出完整 JSON（含敏感性分析）。
         #[arg(long)]
         json: bool,
-    },
-    /// 数据管理（不带子命令时列出数据集）。
-    Data {
-        #[command(subcommand)]
-        action: Option<DataCommand>,
-    },
-    /// 策略脚本管理（不带子命令时列出脚本）。
-    Strategies {
-        #[command(subcommand)]
-        action: Option<StrategyCommand>,
-    },
-    /// 生成模拟回放计划（bar 或 tick），校验数据与流速。
-    Replay {
-        #[arg(long)]
-        instrument: Option<String>,
-        /// 一并回放的自选合约（逗号分隔，含主合约）。
-        #[arg(long, value_delimiter = ',')]
-        instruments: Vec<String>,
-        #[arg(long, default_value = "1d")]
-        period: String,
-        #[arg(long)]
-        from: Option<String>,
-        #[arg(long)]
-        to: Option<String>,
-        /// 回放间隔毫秒（bar 默认 60，tick 默认 100）。
-        #[arg(long)]
-        interval_ms: Option<u64>,
-        /// 改用 tick 库回放。
-        #[arg(long)]
-        tick: bool,
     },
 }
 
@@ -512,30 +523,10 @@ impl Ctx {
     }
 }
 
-/// 执行共享子命令。
+/// 执行共享子命令（backtest / report / optimize + 数据与辅助类子命令组）。
 pub fn run(ctx: &Ctx, command: SharedCommand) -> Result<()> {
     match command {
-        SharedCommand::Synth {
-            instrument,
-            period,
-            bars,
-            start,
-            seed,
-        } => {
-            let start = start.as_deref().map(parse_date).transpose()?;
-            let info = ctx
-                .data()
-                .generate_daily(&instrument, &period, bars, start, seed)?;
-            print_json(&info)
-        }
-        SharedCommand::Import {
-            instrument,
-            period,
-            csv,
-        } => {
-            let info = ctx.data().import_csv(&instrument, &period, &csv)?;
-            print_json(&info)
-        }
+        SharedCommand::Data(cmd) => run_data(ctx, cmd),
         SharedCommand::Backtest {
             market,
             strategy,
@@ -592,117 +583,6 @@ pub fn run(ctx: &Ctx, command: SharedCommand) -> Result<()> {
             let req = market.to_request(&ctx.default_instrument(), strategy.to_ref()?)?;
             let path = ctx.backtest().export_report(&req, out)?;
             println!("报告已写入: {}", path.display());
-            Ok(())
-        }
-        SharedCommand::Compare {
-            market,
-            script,
-            native,
-            fast,
-            slow,
-            lots,
-            entry,
-            exit,
-            price_ticks,
-            no_record,
-            json,
-        } => {
-            let native_ref = parse_strategy(&native, fast, slow, lots, entry, exit)?;
-            if matches!(native_ref, StrategyRef::Script { .. }) {
-                bail!("--native 必须是原生策略（sma / breakout），收到 {native}");
-            }
-            let svc = ctx.backtest();
-            let script_req = market.to_request(
-                &ctx.default_instrument(),
-                StrategyRef::Script {
-                    name: script.clone(),
-                },
-            )?;
-            let native_req = market.to_request(&ctx.default_instrument(), native_ref.clone())?;
-            let script_run = svc.run(&script_req)?;
-            let native_run = svc.run(&native_req)?;
-            // 时间窗按驱动周期换算：日内周期 ±1 根 bar，日线退化为 ±1 天。
-            let bar_seconds = yixin_core::timeframe::period_minutes(&market.period)
-                .map(|m| m * 60)
-                .unwrap_or(86_400);
-            let report = yixin_engine::compare_trades(
-                &script_run.trades,
-                &native_run.trades,
-                CompareOptions {
-                    bar_seconds,
-                    price_ticks,
-                },
-            );
-            if json {
-                print_json(&report)?;
-            } else {
-                println!(
-                    "对比口径：时间窗 ±1 bar（{bar_seconds}s）/ 价格容差 {price_ticks} tick / 数据 {} 根",
-                    script_run.bars_processed
-                );
-                println!(
-                    "脚本成交 {} 笔 → 折算 {} 笔",
-                    report.script_fills, report.script_legs
-                );
-                println!(
-                    "原生成交 {} 笔 → 折算 {} 笔",
-                    report.native_fills, report.native_legs
-                );
-                println!(
-                    "已对齐 {} 笔，不一致 {} 处",
-                    report.matched,
-                    report.mismatches.len()
-                );
-                for m in report.mismatches.iter().take(10) {
-                    println!("- {}：{}", m.reason, describe_mismatch(m));
-                }
-                if report.mismatches.len() > 10 {
-                    println!("  …另有 {} 处未列出", report.mismatches.len() - 10);
-                }
-            }
-            if !report.equivalent() {
-                bail!(
-                    "脚本 {script} 与原生 {native} 不等价：{} 处不一致",
-                    report.mismatches.len()
-                );
-            }
-            if !no_record {
-                let kind = yixin_strategy_trading::native_kind(&native_ref).unwrap_or_default();
-                yixin_strategy_trading::record(
-                    &ctx.paths,
-                    EquivalenceRecord {
-                        native: kind.to_string(),
-                        script: script.clone(),
-                        passed_at: chrono::Local::now().to_rfc3339(),
-                        bars: script_run.bars_processed,
-                        price_ticks,
-                        matched: report.matched,
-                    },
-                )?;
-                println!("结论：等价，已记录 {kind} 的对比通过时间（可作为实盘准入依据）");
-            } else {
-                println!("结论：等价（--no-record，未写入通过记录）");
-            }
-            Ok(())
-        }
-        SharedCommand::Quality { instrument, period } => {
-            let instrument = instrument.unwrap_or_else(|| ctx.default_instrument());
-            let report = ctx.data().quality(&instrument, &period)?;
-            print_json(&report)?;
-            if report.ok {
-                println!(
-                    "检查通过：{} 行 / {} 个交易日，{} 个警告",
-                    report.rows,
-                    report.trading_days,
-                    report.warning_count()
-                );
-            } else {
-                println!(
-                    "发现错误：{} 个错误 / {} 个警告",
-                    report.error_count(),
-                    report.warning_count()
-                );
-            }
             Ok(())
         }
         SharedCommand::Optimize {
@@ -811,9 +691,147 @@ pub fn run(ctx: &Ctx, command: SharedCommand) -> Result<()> {
             }
             Ok(())
         }
-        SharedCommand::Data { action } => cmd_data(ctx, action),
-        SharedCommand::Strategies { action } => cmd_strategies(ctx, action),
-        SharedCommand::Replay {
+    }
+}
+
+/// 执行数据与辅助类子命令组（synth / import / compare / quality / data / strategies / replay）。
+pub fn run_data(ctx: &Ctx, command: SharedDataCommand) -> Result<()> {
+    match command {
+        SharedDataCommand::Synth {
+            instrument,
+            period,
+            bars,
+            start,
+            seed,
+        } => {
+            let start = start.as_deref().map(parse_date).transpose()?;
+            let info = ctx
+                .data()
+                .generate_daily(&instrument, &period, bars, start, seed)?;
+            print_json(&info)
+        }
+        SharedDataCommand::Import {
+            instrument,
+            period,
+            csv,
+        } => {
+            let info = ctx.data().import_csv(&instrument, &period, &csv)?;
+            print_json(&info)
+        }
+        SharedDataCommand::Compare {
+            market,
+            script,
+            native,
+            fast,
+            slow,
+            lots,
+            entry,
+            exit,
+            price_ticks,
+            no_record,
+            json,
+        } => {
+            let native_ref = parse_strategy(&native, fast, slow, lots, entry, exit)?;
+            if matches!(native_ref, StrategyRef::Script { .. }) {
+                bail!("--native 必须是原生策略（sma / breakout），收到 {native}");
+            }
+            let svc = ctx.backtest();
+            let script_req = market.to_request(
+                &ctx.default_instrument(),
+                StrategyRef::Script {
+                    name: script.clone(),
+                },
+            )?;
+            let native_req = market.to_request(&ctx.default_instrument(), native_ref.clone())?;
+            let script_run = svc.run(&script_req)?;
+            let native_run = svc.run(&native_req)?;
+            // 时间窗按驱动周期换算：日内周期 ±1 根 bar，日线退化为 ±1 天。
+            let bar_seconds = yixin_core::timeframe::period_minutes(&market.period)
+                .map(|m| m * 60)
+                .unwrap_or(86_400);
+            let report = yixin_engine::compare_trades(
+                &script_run.trades,
+                &native_run.trades,
+                CompareOptions {
+                    bar_seconds,
+                    price_ticks,
+                },
+            );
+            if json {
+                print_json(&report)?;
+            } else {
+                println!(
+                    "对比口径：时间窗 ±1 bar（{bar_seconds}s）/ 价格容差 {price_ticks} tick / 数据 {} 根",
+                    script_run.bars_processed
+                );
+                println!(
+                    "脚本成交 {} 笔 → 折算 {} 笔",
+                    report.script_fills, report.script_legs
+                );
+                println!(
+                    "原生成交 {} 笔 → 折算 {} 笔",
+                    report.native_fills, report.native_legs
+                );
+                println!(
+                    "已对齐 {} 笔，不一致 {} 处",
+                    report.matched,
+                    report.mismatches.len()
+                );
+                for m in report.mismatches.iter().take(10) {
+                    println!("- {}：{}", m.reason, describe_mismatch(m));
+                }
+                if report.mismatches.len() > 10 {
+                    println!("  …另有 {} 处未列出", report.mismatches.len() - 10);
+                }
+            }
+            if !report.equivalent() {
+                bail!(
+                    "脚本 {script} 与原生 {native} 不等价：{} 处不一致",
+                    report.mismatches.len()
+                );
+            }
+            if !no_record {
+                let kind = yixin_strategy_trading::native_kind(&native_ref).unwrap_or_default();
+                yixin_strategy_trading::record(
+                    &ctx.paths,
+                    EquivalenceRecord {
+                        native: kind.to_string(),
+                        script: script.clone(),
+                        passed_at: chrono::Local::now().to_rfc3339(),
+                        bars: script_run.bars_processed,
+                        price_ticks,
+                        matched: report.matched,
+                    },
+                )?;
+                println!("结论：等价，已记录 {kind} 的对比通过时间（可作为实盘准入依据）");
+            } else {
+                println!("结论：等价（--no-record，未写入通过记录）");
+            }
+            Ok(())
+        }
+        SharedDataCommand::Quality { instrument, period } => {
+            let instrument = instrument.unwrap_or_else(|| ctx.default_instrument());
+            let report = ctx.data().quality(&instrument, &period)?;
+            print_json(&report)?;
+            if report.ok {
+                println!(
+                    "检查通过：{} 行 / {} 个交易日，{} 个警告",
+                    report.rows,
+                    report.trading_days,
+                    report.warning_count()
+                );
+            } else {
+                println!(
+                    "发现错误：{} 个错误 / {} 个警告",
+                    report.error_count(),
+                    report.warning_count()
+                );
+            }
+            Ok(())
+        }
+        SharedDataCommand::Data { action } => cmd_data(ctx, action),
+        SharedDataCommand::Strategies { action } => cmd_strategies(ctx, action),
+        SharedDataCommand::Replay {
             instrument,
             instruments,
             period,
@@ -1294,14 +1312,46 @@ mod tests {
         let cli = DemoCli::try_parse_from(["demo", "synth", "--instrument", "SHFE.rb"]).unwrap();
         assert!(matches!(
             cli.command,
-            DemoCommand::Shared(SharedCommand::Synth { .. })
+            DemoCommand::Shared(SharedCommand::Data(SharedDataCommand::Synth { .. }))
         ));
         let cli = DemoCli::try_parse_from(["demo", "ping"]).unwrap();
         assert!(matches!(cli.command, DemoCommand::Ping));
         let cli = DemoCli::try_parse_from(["demo", "strategies", "show", "sma"]).unwrap();
         assert!(matches!(
             cli.command,
-            DemoCommand::Shared(SharedCommand::Strategies { .. })
+            DemoCommand::Shared(SharedCommand::Data(SharedDataCommand::Strategies { .. }))
         ));
+    }
+
+    #[derive(Debug, Parser)]
+    #[command(name = "demo-data")]
+    struct DemoDataCli {
+        #[command(subcommand)]
+        command: DemoDataCommand,
+    }
+
+    #[derive(Debug, Subcommand)]
+    enum DemoDataCommand {
+        #[command(flatten)]
+        Shared(SharedDataCommand),
+        /// 产品专属命令示例（如套利 backtest）。
+        Backtest,
+    }
+
+    #[test]
+    fn flatten_data_group_parses() {
+        let cli =
+            DemoDataCli::try_parse_from(["demo-data", "synth", "--instrument", "rb"]).unwrap();
+        assert!(matches!(
+            cli.command,
+            DemoDataCommand::Shared(SharedDataCommand::Synth { .. })
+        ));
+        let cli = DemoDataCli::try_parse_from(["demo-data", "data", "audit", "--clean"]).unwrap();
+        assert!(matches!(
+            cli.command,
+            DemoDataCommand::Shared(SharedDataCommand::Data { .. })
+        ));
+        let cli = DemoDataCli::try_parse_from(["demo-data", "backtest"]).unwrap();
+        assert!(matches!(cli.command, DemoDataCommand::Backtest));
     }
 }

@@ -11,6 +11,17 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.31.0] - 2026-12-22
+
+### 新增
+
+- `yixin-cli` 拆出数据与辅助类子命令组 `SharedDataCommand`（synth / import / compare / quality /
+  data / strategies / replay）与 `run_data(ctx, cmd)`；`SharedCommand` 以
+  `#[command(flatten)] Data(SharedDataCommand)` 组合并保留 backtest / report / optimize。
+  - Arbitrage CLI 可只嵌入数据组、保留自定义的回测/优化/价差参数（`--strategy spread*`、`--heatmap`、`scan`）；
+    Trader/Scope CLI 用法不变（`--help` 中子命令顺序随分组调整：数据组在前）。
+  - 新增嵌套 flatten 单测覆盖两种嵌入方式。
+
 ## [v0.30.0] - 2026-12-22
 
 ### 新增

@@ -1331,6 +1331,7 @@ mod tests {
     }
 
     #[derive(Debug, Subcommand)]
+    #[allow(clippy::large_enum_variant)]
     enum DemoDataCommand {
         #[command(flatten)]
         Shared(SharedDataCommand),

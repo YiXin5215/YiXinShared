@@ -11,6 +11,12 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.31.1] - 2026-12-22
+
+### 修复
+
+- `yixin-cli` 单测枚举补充 `#[allow(clippy::large_enum_variant)]`，修复 Shared CI 严格 clippy 门禁。
+
 ## [v0.31.0] - 2026-12-22
 
 ### 新增

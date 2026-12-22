@@ -73,12 +73,14 @@ const tagPattern = /(git\s*=\s*"[^"]*YiXinShared[^"]*"\s*,\s*tag\s*=\s*")([^"]+)
 const lockShortTagPattern = /(git\+https:\/\/github\.com\/YiXin5215\/YiXinShared\.git\?tag=)([^#"]+)(#)([0-9a-f]*)/g;
 const ciRefPattern = /^(\s*ref:\s*)(v\d+\.\d+\.\d+)(\s*)$/gm;
 const cargoConfigTagPattern = /(tag\s*=\s*")(v\d+\.\d+\.\d+)(")/g;
+const reusableUsesPattern = /(uses:\s*YiXin5215\/YiXinShared\/\.github\/workflows\/[\w.-]+@)(v\d+\.\d+\.\d+)/g;
 
 /** 通用锚点改写：只改匹配到的 tag/ref/commit，返回新文本。 */
 function rewriteText(text, { tag, version, commit, sharedNames }) {
   let out = text.replace(tagPattern, (_, head, _old, tail) => `${head}${tag}${tail}`);
   out = out.replace(cargoConfigTagPattern, (_, head, _old, tail) => `${head}${tag}${tail}`);
   out = out.replace(ciRefPattern, (_, head, _old, tail) => `${head}${tag}${tail}`);
+  out = out.replace(reusableUsesPattern, (_, head, _old) => `${head}${tag}`);
   return out;
 }
 

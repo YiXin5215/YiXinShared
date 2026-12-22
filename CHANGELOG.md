@@ -11,6 +11,17 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.29.0] - 2026-12-22
+
+### 新增
+
+- `.github/workflows/product-ci.yml`：产品仓通用 CI 可复用工作流（`workflow_call`，入参 `ref` 为
+  Shared tag）。含 Rust 工作区作业（共享 crate 门禁——清单补入 `yixin-cli`、fmt、clippy、
+  桌面壳 check、`cargo test --workspace --locked`）与 UI 作业（按 `ref` 检出 Shared UI 到
+  `.shared` 后单测、tsc 与 vite build）。
+- 产品仓 `ci.yml` 收敛为单一 `uses` 调用；`scripts/sync-release.mjs` 新增改写可复用工作流
+  `uses: …@vX.Y.Z` 与入参 `ref:` 的锚点，发布时一并同步。
+
 ## [v0.28.0] - 2026-12-22
 
 ### 新增

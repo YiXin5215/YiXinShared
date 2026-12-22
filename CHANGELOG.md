@@ -9,6 +9,21 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（本地构建通过 `[patch]` 指向工作区源码，无需推送）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag，并跑全量测试。
 
+## [v0.7.0] - 2026-12-22
+
+### 新增
+
+- `yixin-app`：上移应用层其余模块（S3 第三步），三产品 `crates/app` 只剩 re-export：
+  - 数据服务全量（`DataService` / `DataHub` / `DataTaskControl`、导入/导出/查询/
+    连续合约/tick/维护/审计/就绪度），以 Arbitrage 的取消控制与批量导入为基线，
+    合入 Trader/Scope 的 webhook 超时与降级计数、审计警告等修复。
+  - 行情抓取（`fetch`）、模块注册（`modules`）、告警外发（`notify`）、
+    策略参数覆盖（`strategy_params`）。
+  - `AppPaths` 新增所属产品 `product()`/`with_product()` 与 `Product::binary_name()`，
+    审计提示文案按产品输出对应 CLI 名；CLI 入口与 GUI 发现均标记产品。
+  - `ContractRow` 统一含 `exchange`/`code`/`instrument`；
+    `DatasetDetail`/`DatasetReadiness` 的 `name` 由合约规格填充。
+
 ## [v0.6.0] - 2026-12-22
 
 ### 新增

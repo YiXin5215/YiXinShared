@@ -23,6 +23,15 @@ impl Product {
         }
     }
 
+    /// CLI 二进制名：审计提示等文案里指向对应产品的命令行入口。
+    pub fn binary_name(self) -> &'static str {
+        match self {
+            Product::Trader => "yixin-trader",
+            Product::Arbitrage => "yixin-arbitrage",
+            Product::Scope => "yixin-scope",
+        }
+    }
+
     /// 品牌目录：Trader / Arbitrage 共用 `YiXinTrader`；Scope 默认 `YiXinScope`，
     /// 若上游旧目录 `YiXinTrader` 已存在而新目录尚未创建，则沿用旧目录，
     /// 保证从上游升级的装机数据仍能读出。
@@ -64,6 +73,8 @@ pub struct AppPaths {
     root: PathBuf,
     /// 产品档案：套利交易端用它隔离账户配置与运行产物；策略交易端 / Scope 为 `None`。
     profile: Option<String>,
+    /// 所属产品：仅用于日志/提示文案，不影响路径隔离。
+    product: Product,
 }
 
 impl AppPaths {
@@ -71,6 +82,7 @@ impl AppPaths {
         AppPaths {
             root: root.into(),
             profile: None,
+            product: Product::Trader,
         }
     }
 
@@ -78,6 +90,17 @@ impl AppPaths {
     pub fn with_profile(mut self, profile: Option<&str>) -> Self {
         self.profile = profile.map(str::to_owned);
         self
+    }
+
+    /// 标记所属产品，供共享服务生成对应产品的命令提示。
+    pub fn with_product(mut self, product: Product) -> Self {
+        self.product = product;
+        self
+    }
+
+    /// 所属产品。
+    pub fn product(&self) -> Product {
+        self.product
     }
 
     /// 产品档案名；`None` 表示沿用默认目录。
@@ -130,26 +153,38 @@ impl AppPaths {
     pub fn discover_for_gui(product: Product) -> Self {
         let profile = product.profile();
         if let Ok(root) = std::env::var("YIXIN_ROOT") {
-            return AppPaths::new(root).with_profile(profile);
+            return AppPaths::new(root)
+                .with_profile(profile)
+                .with_product(product);
         }
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         if let Some(root) = Self::find_workspace_root(&cwd) {
-            return AppPaths::new(root).with_profile(profile);
+            return AppPaths::new(root)
+                .with_profile(profile)
+                .with_product(product);
         }
         if let Ok(exe) = std::env::current_exe() {
             if let Some(dir) = exe.parent() {
                 if let Some(root) = Self::find_workspace_root(dir) {
-                    return AppPaths::new(root).with_profile(profile);
+                    return AppPaths::new(root)
+                        .with_profile(profile)
+                        .with_product(product);
                 }
                 if dir.join("config").is_dir() {
-                    return AppPaths::new(dir.to_path_buf()).with_profile(profile);
+                    return AppPaths::new(dir.to_path_buf())
+                        .with_profile(profile)
+                        .with_product(product);
                 }
             }
         }
         if cwd.join("config").is_dir() {
-            return AppPaths::new(cwd).with_profile(profile);
+            return AppPaths::new(cwd)
+                .with_profile(profile)
+                .with_product(product);
         }
-        AppPaths::new(product.shared_root()).with_profile(profile)
+        AppPaths::new(product.shared_root())
+            .with_profile(profile)
+            .with_product(product)
     }
 
     /// 工作区根判定：同时存在 `crates/` 与 `config/app.toml`，

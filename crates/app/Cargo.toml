@@ -19,6 +19,9 @@ serde_json = { workspace = true }
 toml = { workspace = true }
 ts-rs = { workspace = true }
 thiserror = { workspace = true }
+tracing = { workspace = true }
+crossbeam-channel = { workspace = true }
+ureq = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }

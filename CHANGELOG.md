@@ -9,7 +9,14 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（产品本地构建通过 `.cargo/config.toml` 源替换到本地裸仓同名 tag，无需访问远端）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag；根与 `src-tauri` 的 `Cargo.lock` 中使用同一 tag 的 `git+` 源与锁定提交，本地 `.cargo/config.toml` 源替换同步改 tag，然后跑全量测试。
 
-## [未发布]
+## [v0.17.0] - 2026-12-22
+
+### 新增
+
+- `@yixin/ui`：前端共享 UI 层首期（S5 POC）——共享纯注册表函数（`registry.ts`）、
+  格式化/自选/图标/缩放基础模块、公共 Tauri API 与事件封装、`useDataRevision` hook
+  以及交易共用组件（`components/trading/quotes.tsx`、`shared.ts`）；类型仍由各产品
+  ts-rs 注入，通过 `@yixin/ui-types` 占位符在各产品构建期重写。
 
 ### 工程与 CI
 

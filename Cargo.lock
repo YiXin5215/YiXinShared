@@ -2092,7 +2092,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "yixin-app"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "chrono",
  "crossbeam-channel",
@@ -2113,7 +2113,7 @@ dependencies = [
 
 [[package]]
 name = "yixin-core"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "chrono",
  "serde",
@@ -2125,7 +2125,7 @@ dependencies = [
 
 [[package]]
 name = "yixin-data"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "arrow",
  "chrono",
@@ -2142,7 +2142,7 @@ dependencies = [
 
 [[package]]
 name = "yixin-desktop"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "chrono",
  "crossbeam-channel",
@@ -2163,7 +2163,7 @@ dependencies = [
 
 [[package]]
 name = "yixin-engine"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "chrono",
  "rayon",
@@ -2180,7 +2180,7 @@ dependencies = [
 
 [[package]]
 name = "yixin-gateway-api"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "yixin-core",
  "yixin-gateway-ctp",
@@ -2188,7 +2188,7 @@ dependencies = [
 
 [[package]]
 name = "yixin-gateway-ctp"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "cc",
  "chrono",
@@ -2204,7 +2204,7 @@ dependencies = [
 
 [[package]]
 name = "yixin-risk"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "chrono",
  "serde",
@@ -2215,7 +2215,7 @@ dependencies = [
 
 [[package]]
 name = "yixin-strategy"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "chrono",
  "criterion",
@@ -2228,7 +2228,7 @@ dependencies = [
 
 [[package]]
 name = "yixin-strategy-trading"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "chrono",
  "crossbeam-channel",

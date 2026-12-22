@@ -11,6 +11,20 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.24.0] - 2026-12-22
+
+### 新增
+
+- `@yixin/ui` 交易组件合并 Arbitrage 侧较新实现（S5-b 第二批）：
+  - `orders.tsx`：委托/成交表窗口化渲染（`useVirtualRows`，上千笔只渲染可视行）；
+    批量撤单全选改用 `confirmAction` 确认弹层（产品 App 需挂载 `<ConfirmHost />`）；
+    保留 Trader 侧柜台拒单场景标签与柜台委托号/交易所单号列，并保留可选 `specOf` 合约名称展示。
+  - `TradeTicket.tsx`：下单二次确认态（快捷链支持确认/取消，焦点自动落在确认按钮）；
+    开仓预估保证金超过可用资金时直接禁止下单并展示资金缺口。
+- 产品配套：Trader/Scope 挂载 `<ConfirmHost />` 并补充 `.ticket-confirm*`、`.confirm-*` 样式；
+  Arbitrage 迁移到共享行情 store（`useMarketSync` + `useMarketSelector` + `marketApi`），
+  接入共享交易台组件与 `Trading` 聚合，删除本地旧副本（非共享前端减少约 2.9k 行）。
+
 ## [v0.23.0] - 2026-12-22
 
 ### 新增

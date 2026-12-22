@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
-import { num, yuan } from "../../format";
+import { instrumentLabel, num, yuan } from "../../format";
 import { Kbd, Tabs } from "../../ui";
 import { priceDigits } from "../../watchlist";
 import type { InstrumentSpec, ManualOrder, OptionGreeks, Position } from "@yixin/ui-types";
@@ -67,6 +67,8 @@ export function TradeTicket({
   const [kind, setKind] = useState<Kind>("market");
   const [stopPrice, setStopPrice] = useState("");
   const [busy, setBusy] = useState(false);
+  /** 待确认委托：点击下单先进入确认态，避免误触直接报单。 */
+  const [pending, setPending] = useState<ManualOrder | null>(null);
   const [greeks, setGreeks] = useState<OptionGreeks | null>(null);
 
   const market = kind === "market";
@@ -115,7 +117,13 @@ export function TradeTicket({
 
   useEffect(() => {
     setPrice("");
+    setPending(null);
   }, [instrument]);
+
+  // 任一报单参数变化都作废待确认委托，避免确认到过期参数。
+  useEffect(() => {
+    setPending(null);
+  }, [direction, offset, kind, qty, price, stopPrice]);
 
   useEffect(() => {
     if (!pickPrice) return;
@@ -180,40 +188,67 @@ export function TradeTicket({
         })()
       : null;
 
+  /** 开仓保证金超过可用资金时直接禁止下单，而不是冒险交给柜台拒单。 */
+  const marginShort =
+    offset === "open" && preview !== null && available !== null && preview.margin > available;
+
   const canSubmit =
     canTrade &&
+    !marginShort &&
     qty > 0 &&
     (market || (needsLimit && price.trim() !== "" && Number(price) > 0)) &&
     (!needsStop || (stopPrice.trim() !== "" && Number(stopPrice) > 0));
 
-  const submit = async (dir: "buy" | "sell" = direction, off: Offset = offset) => {
-    if (!canSubmit || busy) return;
+  /** 生成待确认委托；参数不完整或资金不足时返回 null。 */
+  const buildOrder = (dir: "buy" | "sell", off: Offset): ManualOrder | null => {
+    if (!canSubmit || busy) return null;
     // 国内交易所（INE/DCE/CZCE 等）不接受 CTP 的 AnyPrice 市价单，会直接
     // 拒单「不被支持的报单类型」。市价单统一带上盘口价/最新价，后端据此
     // 转成限价单发出；中金所仍保留真正的市价单。
     const marketPrice = dir === "buy" ? (ask ?? lastPrice) : (bid ?? lastPrice);
+    return {
+      instrument,
+      direction: dir,
+      offset: off,
+      qty,
+      price: market ? marketPrice : needsLimit ? Number(price) : null,
+      market,
+      order_type: kind,
+      stop_price: needsStop ? Number(stopPrice) : null,
+      // 单腿补单是账户级操作，不归属任何套利组合。
+      combo: null,
+    };
+  };
+
+  const stage = (dir: "buy" | "sell" = direction, off: Offset = offset) => {
+    const order = buildOrder(dir, off);
+    if (order) setPending(order);
+  };
+
+  const confirmPending = async () => {
+    if (!pending || busy) return;
     setBusy(true);
     try {
-      await onSubmit({
-        instrument,
-        direction: dir,
-        offset: off,
-        qty,
-        price: market ? marketPrice : needsLimit ? Number(price) : null,
-        market,
-        order_type: kind,
-        stop_price: needsStop ? Number(stopPrice) : null,
-        // 单腿补单是账户级操作，不归属任何组合。
-        combo: null,
-      });
+      await onSubmit(pending);
     } finally {
       setBusy(false);
+      setPending(null);
     }
   };
 
-  // 键盘快捷下单：B 买开 / S 卖开 / M 市价 / L 限价 / Enter 提交。
-  const submitRef = useRef(submit);
-  submitRef.current = submit;
+  // 键盘快捷下单：B 买开 / S 卖开 / M 市价 / L 限价 / Enter 提交并确认。
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // 进入确认态后焦点落在「确认提交」，键盘用户按 Enter 即可完成二次确认。
+    if (pending) confirmRef.current?.focus();
+  }, [pending]);
+  const hotkeyAction = useRef<() => void>(() => undefined);
+  hotkeyAction.current = () => {
+    if (pendingRef.current) void confirmPending();
+    else stage();
+  };
 
   useEffect(() => {
     if (!hotkeys) return;
@@ -238,7 +273,10 @@ export function TradeTicket({
         setKind("limit");
       } else if (e.key === "Enter") {
         e.preventDefault();
-        void submitRef.current();
+        hotkeyAction.current();
+      } else if (e.key === "Escape" && pendingRef.current) {
+        e.preventDefault();
+        setPending(null);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -254,8 +292,7 @@ export function TradeTicket({
     <div className="ticket">
       <div className="ticket-head">
         <div>
-          <span className="mono ticket-symbol">{instrument}</span>
-          <span className="tag">{spec?.name ?? "合约"}</span>
+          <span className="mono ticket-symbol">{instrumentLabel(spec?.name, instrument)}</span>
         </div>
         <span className="muted small">乘数 {spec?.multiplier ?? "-"} · tick {spec?.tick_size ?? "-"}</span>
       </div>
@@ -418,23 +455,51 @@ export function TradeTicket({
           <b className="mono">{preview ? yuan(preview.value) : "-"}</b>
         </div>
       </div>
-      {offset === "open" && preview && available !== null && preview.margin > available && (
+      {marginShort && preview && available !== null && (
         <p className="ticket-warn">
-          预估保证金 {yuan(preview.margin)} 元 &gt; 可用资金 {yuan(available)} 元，可能被风控拒单
+          可用资金不足，已禁止下单：预估保证金 {yuan(preview.margin)} 元，可用 {yuan(available)} 元，差{" "}
+          {yuan(preview.margin - available)} 元
         </p>
+      )}
+
+      {pending && (
+        <div className="ticket-confirm" role="alert">
+          <div className="ticket-confirm-text">
+            确认{pending.direction === "buy" ? "买入" : "卖出"}
+            {pending.offset === "open" ? "开仓" : offsetText[pending.offset]} <b>{pending.qty}</b> 手
+            <span className="muted">
+              {" "}
+              · {KIND_TEXT[pending.order_type as Kind]}
+              {!pending.market && pending.price !== null ? ` · ${num(pending.price, digits)}` : ""}
+            </span>
+          </div>
+          <div className="ticket-confirm-actions">
+            <button className="ghost small-btn" onClick={() => setPending(null)} disabled={busy}>
+              取消
+            </button>
+            <button
+              ref={confirmRef}
+              className={pending.direction === "buy" ? "primary small-btn" : "danger small-btn"}
+              onClick={() => void confirmPending()}
+              disabled={busy}
+            >
+              {busy ? "提交中…" : "确认提交"}
+            </button>
+          </div>
+        </div>
       )}
 
       <div className="ticket-actions">
         <button
           className="order-btn buy"
-          onClick={() => void submit("buy", offset)}
+          onClick={() => stage("buy", offset)}
           disabled={!canSubmit || busy}
         >
           买入{offset === "open" ? "开仓" : offsetText[offset]}
         </button>
         <button
           className="order-btn sell"
-          onClick={() => void submit("sell", offset)}
+          onClick={() => stage("sell", offset)}
           disabled={!canSubmit || busy}
         >
           卖出{offset === "open" ? "开仓" : offsetText[offset]}
@@ -444,7 +509,7 @@ export function TradeTicket({
         {running ? (
           hotkeys ? (
             <span>
-              <Kbd>B</Kbd> 买 <Kbd>S</Kbd> 卖 <Kbd>Enter</Kbd> 提交
+              <Kbd>B</Kbd> 买 <Kbd>S</Kbd> 卖 <Kbd>Enter</Kbd> {pending ? "确认提交" : "提交"}
             </span>
           ) : (
             <span>点击按钮一键下单</span>

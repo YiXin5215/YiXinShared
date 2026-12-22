@@ -11,6 +11,17 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.30.0] - 2026-12-22
+
+### 新增
+
+- `@yixin/ui` 抽取共享基础样式 `ui/src/styles/base.css`（S5-b 第六批）：由三产品 `styles.css`
+  中完全一致、且相对顺序无级联冲突的 540 个规则块（设计令牌、布局、按钮/表单/表格/卡片、
+  图表与交易台通用组件样式等）合并而成；抽取时按「同选择器+属性重叠」迭代排除会因顺序
+  变化影响层叠的规则，冲突规则保留在各产品原位置。
+- 产品 `ui/src/styles.css` 头部改用 `@import "./shared/styles/base.css";`（由 sync-shared 生成），
+  仅保留产品专属规则与覆盖；Trader 5312→1484 行、Scope 5828→2001 行、Arbitrage 6028→2207 行。
+
 ## [v0.29.0] - 2026-12-22
 
 ### 新增

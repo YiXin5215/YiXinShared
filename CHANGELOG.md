@@ -9,6 +9,21 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（本地构建通过 `[patch]` 指向工作区源码，无需推送）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag，并跑全量测试。
 
+## [v0.16.0] - 2026-12-22
+
+### 新增
+
+- `yixin-desktop`：`#[tauri::command]` 薄包装生成宏（S4 第八步）：
+  - 基础组 `base_info_commands!` / `base_products_commands!` / `base_md_commands!` /
+    `base_market_commands!` / `base_config_commands!` / `base_data_commands!`；
+    数据命令保留阻塞线程池、任务取消槽、进度节流与 `data-changed` 广播。
+  - 策略交易组 `st_compliance_commands!`、`st_orders_commands!`（单会话）、
+    `st_orders_account_commands!`（多账户按 `account` 路由并重导出 `aligned_price`）、
+    `st_cta_strategy_commands!`、`st_check_quality_command!`、`st_backtest_cta_commands!`。
+  - 产品壳共用命令文件收敛为宏调用，保留各自 app / mod crate 类型路径、既有签名、
+    错误文案与 `strategy` feature 门控；多账户会话/群组/全局风控、套利价差预览与
+    套利回测错误文案等差异仍留在产品壳。
+
 ## [v0.15.0] - 2026-12-22
 
 ### 新增

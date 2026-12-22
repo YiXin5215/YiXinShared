@@ -9,6 +9,17 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（本地构建通过 `[patch]` 指向工作区源码，无需推送）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag，并跑全量测试。
 
+## [v0.12.0] - 2026-12-22
+
+### 新增
+
+- `yixin-desktop`：`commands::strategy_trading::orders` 上移下单/撤改单/平仓/算法单/急停与
+  持仓快照命令逻辑（S4 第四步）：
+  - 新增 `TradingSessions` 会话访问 trait：单会话产品由 `CoreState` 直接实现，
+    多账户产品按 `account` 路由实现 `find_trading`。
+  - 统一最小变动价位校验、订单类型/条件单/FAK/FOK 构造、平仓拆腿与持仓快照读取；
+    急停提示文案统一为「已暂停新报单（仅可撤单）」，VaR 组合计算与 `aligned_price` 一并上移。
+
 ## [v0.11.0] - 2026-12-22
 
 ### 新增

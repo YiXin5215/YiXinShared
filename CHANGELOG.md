@@ -7,7 +7,21 @@
 1. 在 `main` 上完成改动并通过 `cargo test --workspace` 与 CI 门禁。
 2. 更新本文件，按语义化版本提升 `[workspace.package] version`（0.x 破坏性变更升次版本号）。
 3. `git tag vX.Y.Z`，推送到 GitHub 远端与本地裸仓（产品本地构建通过 `.cargo/config.toml` 源替换到本地裸仓同名 tag，无需访问远端）。
-4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag；根与 `src-tauri` 的 `Cargo.lock` 中使用同一 tag 的 `git+` 源与锁定提交，本地 `.cargo/config.toml` 源替换、`ci.yml` 的共享仓 `ref` 同步改 tag，然后跑全量测试。
+4. 各产品仓（Trader/Arbitrage/Scope/Factor）用 `node scripts/sync-release.mjs --tag vX.Y.Z` 同步全部版本锚点
+   （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
+   `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
+
+## [未发布]
+
+### 工程与 CI
+
+- `scripts/sync-release.mjs`：发布同步脚本，覆盖产品仓 6 类版本锚点
+  （Cargo.toml/lock、桌面壳 Cargo.toml/lock、ci.yml ref、.cargo/config.toml），
+  支持 `--check` 只校验不改写。
+- Shared UI 增加独立 `tsc --noEmit` 门禁：`ui/tsconfig.json`、`ui/types/ui-types.d.ts`
+  占位声明与 `npm run typecheck`，CI 新增 UI 作业（`npm ci` / `npm test` / `npm run typecheck`）。
+- 兼容矩阵新增 `factor` 作业（变量 `COMPAT_FACTOR=true` 启用），产品 UI 测试步骤改用
+  `npm test --if-present` 以兼容无 UI 单测的产品。
 
 ## [v0.22.1] - 2026-12-22
 

@@ -7,3 +7,6 @@
 # 编辑器
 .idea/
 .vscode/
+
+# 前端依赖（共享 UI 独立 typecheck 用）
+ui/node_modules/

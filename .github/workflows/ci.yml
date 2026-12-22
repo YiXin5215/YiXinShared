@@ -33,3 +33,24 @@ jobs:
       # 只能靠本地 `--features ctp` 构建验证，CI 仅校验默认 feature 编译。
       - name: Test
         run: cargo test --workspace
+
+  ui:
+    name: Shared UI checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Test
+        run: npm test
+      # 共享 UI 独立类型门禁：@yixin/ui-types 由占位声明替代，真实类型仍由产品 ts-rs 注入。
+      - name: Typecheck
+        run: npm run typecheck

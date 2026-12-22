@@ -34,3 +34,12 @@ jobs:
       product: ${{ matrix.product }}
     secrets:
       products_token: ${{ secrets.PRODUCTS_TOKEN }}
+  # Factor 远端创建后，在仓库 Variables 设置 COMPAT_FACTOR=true 即启用。
+  factor:
+    name: Compat (YiXinFactor)
+    if: vars.COMPAT_FACTOR == 'true'
+    uses: ./.github/workflows/compat-product.yml
+    with:
+      product: YiXinFactor
+    secrets:
+      products_token: ${{ secrets.PRODUCTS_TOKEN }}

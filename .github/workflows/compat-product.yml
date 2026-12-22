@@ -73,7 +73,7 @@ jobs:
         run: npm ci
       - name: Test ${{ inputs.product }} UI
         working-directory: ws/${{ inputs.product }}/ui
-        run: npm test
+        run: npm test --if-present
       - name: Build ${{ inputs.product }} UI
         working-directory: ws/${{ inputs.product }}/ui
         run: npm run build

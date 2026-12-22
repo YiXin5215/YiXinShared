@@ -5,6 +5,7 @@
 //!   由调用方（Tauri 后台线程或 CLI）送进 [`TradingService::on_event`]。
 
 use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -176,6 +177,26 @@ pub struct TradingService {
     registry: Arc<StrategyFactoryRegistry>,
 }
 
+/// 账户流水目录：与 `order_ref.json` 同级，目录名取账户名并去掉路径分隔符。
+///
+/// 本地实盘与远程节点共用同一规则，同一账户换部署方式不会分裂出两个目录。
+fn journal_dir_for(order_ref_file: &Path, account_name: &str) -> PathBuf {
+    let dir_name: String = account_name
+        .chars()
+        .map(|c| {
+            if matches!(c, '/' | '\\' | ':') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    order_ref_file
+        .parent()
+        .map(|p| p.join(&dir_name))
+        .unwrap_or_else(|| PathBuf::from(dir_name))
+}
+
 /// panic 防护边界：把引擎/策略代码的 panic 转成普通错误返回，
 /// 避免事件泵线程被连带打死、交易会话无人值守继续跑。
 fn guarded<T, F: FnOnce() -> AppResult<T>>(name: &str, f: F) -> AppResult<T> {
@@ -302,6 +323,53 @@ impl TradingService {
             },
             events,
         ))
+    }
+
+    /// 远程节点网关：网关跑在另一台机器上，本进程只保留策略、风控与账本。
+    ///
+    /// 与 [`Self::ctp`] 的差别只在网关来源：委托回报由远端事件流回放，
+    /// 流水与合规日志仍落主控本地，审计视图与本地实盘一致。
+    ///
+    /// `order_ref_file` 与本地实盘同源，流水目录按同一规则派生，
+    /// 保证同一账户在本地与远程两种部署下写进同一个目录。
+    pub fn remote(
+        mut live: LiveConfig,
+        specs: Arc<InstrumentSpecs>,
+        gateway: Arc<dyn TdGatewayApi>,
+        account_name: impl Into<String>,
+        order_ref_file: PathBuf,
+    ) -> AppResult<Self> {
+        let account_name = account_name.into();
+        let journal_dir = journal_dir_for(&order_ref_file, &account_name);
+        live.conditional_file = Some(journal_dir.join("conditional.json"));
+        live.algo_file = Some(journal_dir.join("algos.json"));
+        let router: Arc<dyn OrderRouter> = gateway_router(gateway.clone());
+        let mut engine = LiveEngine::empty(live, specs, router);
+        guarded("initialize", || Ok(engine.initialize()?))?;
+        engine.set_risk_account(&account_name);
+        Ok(TradingService {
+            engine: Mutex::new(engine),
+            gateway: Some(gateway),
+            mode: TradingMode::Ctp,
+            journal: Some(Mutex::new(
+                TradeJournal::new(journal_dir.clone()).with_account(account_name.clone()),
+            )),
+            order_journal: Some(Mutex::new(OrderJournal::new(journal_dir.join("journal")))),
+            account_name: Some(account_name),
+            last_query: Mutex::new(None),
+            position_store: None,
+            last_saved: Mutex::new(None),
+            panic_halt: Mutex::new(None),
+            subscribed: Vec::new(),
+            instance_specs: Mutex::new(Vec::new()),
+            compliance: None,
+            compliance_cursor: Mutex::new(ComplianceCursor::default()),
+            broker_rejects_seen: Mutex::new(HashSet::new()),
+            started_at: chrono::Local::now().naive_local(),
+            notify: None,
+            notify_cursor: Mutex::new(TailCursor::default()),
+            registry: Arc::new(default_registry()),
+        })
     }
 
     /// 绑定持仓快照存储（桌面端在启动会话时注入）。

@@ -11,6 +11,20 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.27.0] - 2026-12-22
+
+### 新增
+
+- `@yixin/ui` 上移系统设置页 `SettingsPage`（S5-b 第四批）：以 Trader 版本为基线，合并 Arbitrage
+  较新的交互（保存配置二次确认 `confirmAction`、保存成功 `toast`、加载中与读取失败区分），
+  保留「单日报撤合计上限 / 合计预警比例」风控字段与表格 `scope="col"` 无障碍属性。
+  - 参数化 `title`（缺省「设置」，Scope 传「系统设置」）与 `productName`（系统信息里的产品名）。
+  - 插槽 `renderExtra(ctx: SettingsSlotCtx)`（渲染在风控阈值之后、CTP 账户之前，Scope 用于注入
+    交易节点配置卡）与 `renderCompliance`（各产品注入自己的合规日志面板）。
+  - 状态色统一用 `up / warn / down`（三产品样式表均有），Arbitrage 原先未被样式覆盖的 `status-*` 类随之收敛。
+- 产品配套：Trader/Arbitrage 的 `pages/SettingsPage.tsx` 收敛为薄包装；Scope 保留交易节点卡组件
+  并以插槽注入共享页。
+
 ## [v0.26.0] - 2026-12-22
 
 ### 新增

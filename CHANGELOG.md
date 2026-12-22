@@ -11,6 +11,19 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.26.0] - 2026-12-22
+
+### 新增
+
+- `@yixin/ui` 上移数据管理页 `DataPage`（S5-b 第三批，取 Arbitrage 较新实现）：
+  后台任务进度条（`data-progress`）、取消任务、批量 CSV 导入、二次确认与 toast 提示。
+  - 参数化 `title`（缺省「数据」，Scope 传「数据中心」）与 `defaultInstrument`（缺省 `SHFE.rb`，
+    Arbitrage 传 `rb`）；合约名称仍由 `instruments` 规格表按品种回退解析，不依赖产品 Provider。
+- 共享 API 补齐：`api.importCsvBatch` / `api.cancelDataTask`、`onDataProgress` / `DataProgress` /
+  `onOptimizeProgress`；`ImportFileResult`、`BatchImportReport` 内联声明（与 `yixin-app` DTO 同形）。
+- 产品配套：Trader/Scope 根节点挂载 `<Toaster />`，样式补齐 `.scroll.sm`、`.th-sort-arrow`、
+  `.block-title` 与全局 toast 规则；Arbitrage 的 `api/base.ts`、`api/events.ts` 改为共享再导出。
+
 ## [v0.25.0] - 2026-12-22
 
 ### 新增

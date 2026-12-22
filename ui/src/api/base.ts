@@ -24,6 +24,32 @@ import type {
 } from "@yixin/ui-types";
 
 /** 基础模块命令：信息、配置、品种、数据、行情与行情网关。 */
+/**
+ * 批量 CSV 导入的单个文件结果（与 `yixin-app` DTO `ImportFileResult` 同形；内联声明，
+ * 兼容未导出该类型的产品仓）。
+ */
+export interface ImportFileResult {
+  /** 源文件绝对路径。 */
+  path: string;
+  /** 目标数据集 `<instrument>/<period>`。 */
+  dataset: string;
+  /** 是否导入成功。 */
+  ok: boolean;
+  /** 成功时写入的 K 线数量。 */
+  bars: number;
+  /** 失败原因；成功时为空。 */
+  error: string | null;
+}
+
+/** 批量 CSV 导入汇总：单个文件失败不中断其余文件（与 `yixin-app` DTO 同形）。 */
+export interface BatchImportReport {
+  files: ImportFileResult[];
+  succeeded: number;
+  failed: number;
+  bars: number;
+  cancelled: boolean;
+}
+
 export const baseApi = {
   appInfo: () => invoke<AppInfo>("app_info"),
   /** 后端已装配的模块名：前端据此决定显示哪些页面。 */
@@ -157,4 +183,9 @@ export const baseApi = {
   mdUnsubscribe: (instrument: string) =>
     invoke<void>("md_unsubscribe", { instrument }),
   listAccounts: () => invoke<AccountInfo[]>("list_accounts"),
+  /** 批量导入 CSV：跨数据集并行、同一数据集串行，单个失败只记入明细。 */
+  importCsvBatch: (items: { instrument: string; period: string; path: string }[]) =>
+    invoke<BatchImportReport>("import_csv_batch", { items }),
+  /** 取消当前数据后台任务（导入/巡检/更新/生成）。 */
+  cancelDataTask: () => invoke<void>("cancel_data_task"),
 };

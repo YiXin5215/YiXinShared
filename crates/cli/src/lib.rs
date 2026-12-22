@@ -33,10 +33,10 @@ pub fn init_tracing() {
         .init();
 }
 
-/// 数据与辅助类子命令组：不依赖产品专属策略参数。
-///
-/// 产品 CLI 可只嵌入该组（如 Arbitrage 保留自定义 backtest/report/optimize/spread），
-/// 也可嵌入完整的 [`SharedCommand`]。
+// 数据与辅助类子命令组：不依赖产品专属策略参数。
+// 产品 CLI 可只嵌入该组（如 Arbitrage 保留自定义 backtest/report/optimize/spread），
+// 也可嵌入完整的 SharedCommand。注意这里用普通注释而非 `///` 文档注释：
+// clap 会把被 flatten 子命令的文档当成父命令的 about，覆盖产品自己的简介。
 #[derive(Debug, Subcommand)]
 pub enum SharedDataCommand {
     /// 生成确定性模拟日线，写入 data/bars。
@@ -132,7 +132,7 @@ pub enum SharedDataCommand {
 
 #[derive(Debug, Subcommand)]
 pub enum SharedCommand {
-    /// 数据与辅助类子命令（synth / import / compare / quality / data / strategies / replay）。
+    // 数据与辅助类子命令（synth / import / compare / quality / data / strategies / replay）。
     #[command(flatten)]
     Data(SharedDataCommand),
     /// 跑一次回测。

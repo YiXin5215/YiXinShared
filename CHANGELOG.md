@@ -11,6 +11,13 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.31.2] - 2026-12-22
+
+### 修复
+
+- `yixin-cli`：`SharedDataCommand` 与被 flatten 的 `SharedCommand::Data` 改用普通注释，
+  避免 clap 把子命令组文档当成父命令 `about` 覆盖产品的命令行简介。
+
 ## [v0.31.1] - 2026-12-22
 
 ### 修复

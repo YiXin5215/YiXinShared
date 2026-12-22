@@ -9,6 +9,16 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（产品本地构建通过 `.cargo/config.toml` 源替换到本地裸仓同名 tag，无需访问远端）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag；根与 `src-tauri` 的 `Cargo.lock` 中使用同一 tag 的 `git+` 源与锁定提交，本地 `.cargo/config.toml` 源替换同步改 tag，然后跑全量测试。
 
+## [v0.19.0] - 2026-12-22
+
+### 新增
+
+- `@yixin/ui`：共享策略交易 API 公共命令层（`api/strategy.ts`：策略列表/读写、
+  回测、优化、报告导出），产品在薄包装中追加各自专属命令（脚本参数 schema、
+  一键回测、取消回测、取消优化、多账户策略模板）。
+- `@yixin/ui`：共享合约名称上下文 `instrumentNames.tsx`（`InstrumentNamesProvider`
+  与 `useInstrumentNames`），统一「名称（合约代码）」展示口径；三产品保留同名薄包装。
+
 ## [v0.18.0] - 2026-12-22
 
 ### 新增

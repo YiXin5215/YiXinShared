@@ -11,6 +11,18 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.28.0] - 2026-12-22
+
+### 新增
+
+- `@yixin/ui` 上移合规日志面板 `CompliancePanel`（S5-b 第五批，取 Trader 较新实现）：
+  含合约/时间段过滤、`ctp_counter`/`exchange` 来源文案与表格 `scope="col"`。
+  - 参数化 `logHint`（原始 JSONL 与运行日志位置提示：Trader 为 `logs/…` + `yixin-trader.log.*`，
+    Scope 为 `yixin-scope.log.*`，Arbitrage 在 `logs/arbitrage/` 下）与 `labelOf`
+    （合约展示名映射：缺省裸代码，Arbitrage 传入 `InstrumentNamesProvider.labelOf`）。
+- 产品配套：三产品 `components/CompliancePanel.tsx` 改为共享再导出 shim；SettingsPage 薄包装
+  通过 `renderCompliance` 传入各自 `logHint`（Arbitrage 另传 `labelOf`）。
+
 ## [v0.27.0] - 2026-12-22
 
 ### 新增

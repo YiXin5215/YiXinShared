@@ -9,6 +9,18 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（本地构建通过 `[patch]` 指向工作区源码，无需推送）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag，并跑全量测试。
 
+## [v0.11.0] - 2026-12-22
+
+### 新增
+
+- `yixin-desktop`：`commands::strategy_trading` 上移回测/优化、交易归档与合规日志、
+  策略源码与质检命令逻辑（S4 第三步）：
+  - `backtest`：可取消进度回调的 `run_backtest` / `run_backtest_source`、`cancel_backtest`、
+    `run_optimize` 与 `export_report`。
+  - `compliance`：账户名目录穿越校验、交易日解析、时间轴尾部截断，
+    成交/委托/合规日志索引、读取与 CSV 导出。
+  - `strategy`：策略列表/参数默认值与声明/源码读写，以及数据质量检查。
+
 ## [v0.10.0] - 2026-12-22
 
 ### 新增

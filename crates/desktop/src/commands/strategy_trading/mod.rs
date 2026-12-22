@@ -2,6 +2,7 @@
 
 pub mod backtest;
 pub mod compliance;
+pub mod instances;
 pub mod orders;
 pub mod strategy;
 
@@ -11,6 +12,11 @@ pub use backtest::{
 pub use compliance::{
     compliance_day, compliance_export, compliance_index, journal_index, order_journal,
     order_journal_export, trade_journal, trade_journal_export,
+};
+pub use instances::{
+    persist_instances, restore_instances, saved_specs, session_instruments, strategy_instance_add,
+    strategy_instance_add_source, strategy_instance_reload, strategy_instance_remove,
+    strategy_instance_set_enabled, strategy_instance_set_params,
 };
 pub use orders::{
     CloseReport, ManualOrder, TradingSessions, cancel_algo, cancel_batch, cancel_order,

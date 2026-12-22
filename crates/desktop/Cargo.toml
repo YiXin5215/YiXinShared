@@ -1,0 +1,32 @@
+[package]
+name = "yixin-desktop"
+description = "桌面壳共享核心（不依赖 tauri）：状态、启动、生命周期与基础命令逻辑"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+ctp = ["yixin-gateway-ctp/ctp"]
+
+[dependencies]
+yixin-core = { workspace = true }
+yixin-data = { workspace = true }
+yixin-engine = { workspace = true }
+yixin-risk = { workspace = true }
+yixin-app = { workspace = true }
+yixin-gateway-ctp = { workspace = true }
+yixin-strategy-trading = { workspace = true }
+
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+ts-rs = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+tracing-appender = { workspace = true }
+
+[lints]
+workspace = true

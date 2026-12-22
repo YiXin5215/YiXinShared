@@ -1,0 +1,5 @@
+//! 基础模块命令业务逻辑（不依赖 tauri）：产品壳只做 `#[tauri::command]` 包装。
+
+pub mod base;
+
+pub use base::{config, info, market, products};

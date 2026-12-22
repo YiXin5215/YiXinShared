@@ -1,6 +1,6 @@
 # YiXinShared
 
-YiXin 量化各产品仓（YiXinTrader / YiXinArbitrage / YiXinScope）共用的 Rust 基建 crate。
+YiXin 量化各产品仓（YiXinTrader / YiXinArbitrage / YiXinScope / YiXinFactor）共用的 Rust 基建 crate。
 
 | crate | 内容 |
 | --- | --- |
@@ -16,7 +16,8 @@ YiXin 量化各产品仓（YiXinTrader / YiXinArbitrage / YiXinScope）共用的
 | `yixin-desktop` | 桌面壳共享核心：命令逻辑、状态与生命周期 |
 
 `ui/` 目录是共享前端层 `@yixin/ui`（组件、hooks、API 与格式化），由各产品仓通过
-`scripts/sync-shared.mjs` 同步到 `ui/src/shared`。
+`scripts/sync-shared.mjs` 同步到 `ui/src/shared`。共享 UI 自带独立门禁（`@yixin/ui-types`
+用占位声明替代）：`cd ui && npm ci && npm test && npm run typecheck`。
 
 ## 引用方式
 
@@ -26,7 +27,7 @@ YiXin 量化各产品仓（YiXinTrader / YiXinArbitrage / YiXinScope）共用的
 ```toml
 # 产品仓 Cargo.toml
 [workspace.dependencies]
-yixin-core = { git = "https://github.com/YiXin5215/YiXinShared.git", tag = "v0.22.0" }
+yixin-core = { git = "https://github.com/YiXin5215/YiXinShared.git", tag = "v0.22.1" }
 ```
 
 本地开发不改清单，各产品仓用不入库的 `.cargo/config.toml` 把远端源替换到本地裸仓同名 tag：
@@ -35,16 +36,22 @@ yixin-core = { git = "https://github.com/YiXin5215/YiXinShared.git", tag = "v0.2
 # 产品仓 .cargo/config.toml（已 gitignore）
 [source.shared-origin]
 git = "https://github.com/YiXin5215/YiXinShared.git"
-tag = "v0.22.0"
+tag = "v0.22.1"
 replace-with = "local-shared"
 
 [source.local-shared]
 git = "file:///D:/Project/YiXinShared.git"
-tag = "v0.22.0"
+tag = "v0.22.1"
 ```
 
-修改共享层后需在本地裸仓推送 `main` 与新 tag，产品仓同步改 4 处 tag（根 `Cargo.toml`、
-`src-tauri/Cargo.toml`、`ci.yml` 共享仓 `ref`、`.cargo/config.toml`）并更新 `Cargo.lock`。
+修改共享层并打新 tag 后，用同步脚本一次更新产品仓的全部版本锚点（根与 `src-tauri` 的
+`Cargo.toml`/`Cargo.lock`、`ci.yml` 共享仓 `ref`、本地 `.cargo/config.toml`），`--check`
+只校验不改写：
+
+```bash
+node scripts/sync-release.mjs --tag vX.Y.Z
+node scripts/sync-release.mjs --tag vX.Y.Z --check
+```
 
 ## 约定
 

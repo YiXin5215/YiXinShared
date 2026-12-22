@@ -14,6 +14,7 @@ YiXin 量化各产品仓（YiXinTrader / YiXinArbitrage / YiXinScope / YiXinFact
 | `yixin-app` | 应用基础层：配置、DTO 契约、数据服务与模块注册 |
 | `yixin-strategy-trading` | 策略交易业务服务、会话生命周期与持久化 |
 | `yixin-desktop` | 桌面壳共享核心：命令逻辑、状态与生命周期 |
+| `yixin-cli` | 命令行共享内核：数据/回测/优化/策略/回放子命令与上下文（产品用 flatten 嵌入） |
 
 `ui/` 目录是共享前端层 `@yixin/ui`（组件、hooks、API 与格式化），由各产品仓通过
 `scripts/sync-shared.mjs` 同步到 `ui/src/shared`。共享 UI 自带独立门禁（`@yixin/ui-types`

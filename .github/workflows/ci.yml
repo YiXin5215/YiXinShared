@@ -28,7 +28,7 @@ jobs:
       - name: Clippy (workspace)
         run: cargo clippy --workspace --all-targets
       - name: Clippy (new shared crates, deny warnings)
-        run: cargo clippy -p yixin-risk -p yixin-gateway-api -p yixin-app -p yixin-strategy-trading -p yixin-desktop --all-targets --no-deps -- -D warnings
+        run: cargo clippy -p yixin-risk -p yixin-gateway-api -p yixin-app -p yixin-strategy-trading -p yixin-desktop -p yixin-cli --all-targets --no-deps -- -D warnings
       # `ctp` feature 依赖私有 CTP SDK，CI 无法获取；实盘绑定（unsafe FFI）
       # 只能靠本地 `--features ctp` 构建验证，CI 仅校验默认 feature 编译。
       - name: Test

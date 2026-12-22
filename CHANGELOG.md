@@ -11,6 +11,17 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.25.0] - 2026-12-22
+
+### 新增
+
+- `yixin-cli`：命令行共享内核。提供 `SharedCommand`（synth / import / backtest / report /
+  compare / quality / optimize / data / strategies / replay）、`Ctx::new(root, Product)`、
+  `init_tracing()` 与 `run(ctx, cmd)`；产品 CLI 以 `#[command(flatten)]` 嵌入共享子命令，
+  专属子命令（套利 `spread`、Scope `accounts`/`session`）保留在产品侧。
+  - `Cli` 的 `--root` 仍由产品定义；统一输出（`backtest --json` 的 `schema_version` 信封）随共享实现。
+  - 命令行 clippy 门禁纳入 Shared CI 的 `-D warnings` 步骤。
+
 ## [v0.24.0] - 2026-12-22
 
 ### 新增

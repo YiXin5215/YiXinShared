@@ -9,6 +9,21 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（本地构建通过 `[patch]` 指向工作区源码，无需推送）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag，并跑全量测试。
 
+## [v0.6.0] - 2026-12-22
+
+### 新增
+
+- `yixin-app`：上移应用配置与 DTO 契约（S3 第二步），取三产品结构超集：
+  - `config`：并入 Scope 的多账户/全局风控/节点配置与按账户风控覆盖；
+    `live_config` 新增 `account`/`product` 参数，经 `live_risk_for_product`
+    按产品取实盘风控口径（Arbitrage 保持与回测一致的关闭时段校验）。
+  - `dto`：并入 Arbitrage 的价差策略（`Spread`/`SpreadOls`/`SpreadFixed`、
+    `SpreadPreview*`）、批量 CSV 导入、双腿成交延迟、多折优化、`ContractRow.instrument`
+    与数据集 `name` 字段；保留 Scope 的多账户分组 DTO。
+    `StrategyRef::legs()` / `all_instruments()` 统一把价差双腿纳入数据加载与行情订阅。
+- 三产品 `crates/app` 改为 re-export 共享 `config`/`dto`；Trader/Scope 的策略交易模块
+  对价差策略变体显式拒绝并给出明确错误，CLI 与测试补齐新字段缺省值。
+
 ## [v0.5.0] - 2026-12-22
 
 ### 新增

@@ -1,6 +1,6 @@
 [package]
 name = "yixin-app"
-description = "应用基础层：工作区路径与产品档案、CTP 流目录命名、应用错误类型"
+description = "应用基础层：配置、DTO 契约、工作区路径与产品档案、CTP 流目录命名、应用错误类型"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,9 +12,13 @@ yixin-core = { workspace = true }
 yixin-data = { workspace = true }
 yixin-strategy = { workspace = true }
 yixin-engine = { workspace = true }
-thiserror = { workspace = true }
+yixin-risk = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
 toml = { workspace = true }
+ts-rs = { workspace = true }
+thiserror = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }

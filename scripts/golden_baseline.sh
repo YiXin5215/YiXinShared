@@ -11,10 +11,21 @@
 #   BASELINE_STRATEGY    策略（默认 sma；Arbitrage 的价差策略无法跨产品比较）
 #   REPO_ROOT            产品仓上级目录（默认 /d/Project 或 D:/Project）
 #   BUILD=0              跳过 cargo build（复用已有二进制）
+#   GOLDEN_PRODUCTS      只跑指定产品（逗号分隔，如 trader 或 trader,scope；默认三产品全跑）
+#   GOLDEN_SYNTH=1       在临时工作区用 synth 生成确定性数据跑回测，不读写仓库真实 data/；
+#                        未显式指定快照目录时默认用 baselines-synth/
+#   GOLDEN_SYNTH_BARS    合成数据 bar 数（默认 200）
+#   GOLDEN_SYNTH_SEED    合成数据种子（默认 20260101）
 set -euo pipefail
 
 MODE="${1:-compare}"
-SNAP_DIR="${2:-$(cd "$(dirname "$0")/.." && pwd)/baselines}"
+if [ -n "${2:-}" ]; then
+  SNAP_DIR="$2"
+elif [ "${GOLDEN_SYNTH:-0}" = "1" ]; then
+  SNAP_DIR="$(cd "$(dirname "$0")/.." && pwd)/baselines-synth"
+else
+  SNAP_DIR="$(cd "$(dirname "$0")/.." && pwd)/baselines"
+fi
 
 PERIOD="${BASELINE_PERIOD:-1d}"
 STRATEGY="${BASELINE_STRATEGY:-sma}"
@@ -29,6 +40,22 @@ PRODUCTS=(
   "arbitrage|$REPO_ROOT/YiXinArbitrage|yixin-arbitrage-cli|yixin-arbitrage|${BASELINE_INSTRUMENT:-CZCE.TA701}"
   "scope|$REPO_ROOT/YiXinScope|yixin-scope-cli|yixin-scope|${BASELINE_INSTRUMENT:-SHFE.rb}"
 )
+
+if [ -n "${GOLDEN_PRODUCTS:-}" ]; then
+  IFS=',' read -ra WANTED <<< "$GOLDEN_PRODUCTS"
+  FILTERED=()
+  for spec in "${PRODUCTS[@]}"; do
+    IFS='|' read -r name _ <<< "$spec"
+    for wanted in "${WANTED[@]}"; do
+      if [ "$wanted" = "$name" ]; then FILTERED+=("$spec"); break; fi
+    done
+  done
+  if [ "${#FILTERED[@]}" -eq 0 ]; then
+    echo "GOLDEN_PRODUCTS 无匹配产品: $GOLDEN_PRODUCTS（可选 trader,arbitrage,scope）" >&2
+    exit 2
+  fi
+  PRODUCTS=("${FILTERED[@]}")
+fi
 
 # 从完整结果提取快照：指标 + final_account + 成交/拒单笔数 + bars 数。
 read -r -d '' EXTRACT_JS <<'EOF' || true
@@ -104,7 +131,17 @@ capture_one() {
   fi
   local binpath="$repo/target/debug/${bin}.exe"
   [ -x "$binpath" ] || binpath="$repo/target/debug/${bin}"
-  (cd "$repo" && "$binpath" backtest --json --full \
+  local root_args=()
+  if [ "${GOLDEN_SYNTH:-0}" = "1" ]; then
+    # 合成数据写进临时工作区，不污染仓库真实 data/；固定种子保证跨机可复现。
+    local synth_root
+    synth_root="$(mktemp -d)"
+    trap 'rm -rf "$synth_root"' RETURN
+    "$binpath" --root "$synth_root" synth --instrument "$instrument" --period "$PERIOD" \
+      --bars "${GOLDEN_SYNTH_BARS:-200}" --seed "${GOLDEN_SYNTH_SEED:-20260101}" >/dev/null
+    root_args=(--root "$synth_root")
+  fi
+  (cd "$repo" && "$binpath" ${root_args[@]+"${root_args[@]}"} backtest --json --full \
       --instrument "$instrument" --period "$PERIOD" --strategy "$STRATEGY") \
     | node -e "$EXTRACT_JS" > "$out"
 }

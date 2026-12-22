@@ -4,12 +4,30 @@
 
 ## 发布流程
 
-1. 在 `main` 上完成改动并通过 `cargo test --workspace` 与 CI 门禁。
+1. 在 `main` 上完成改动并通过 `cargo test --workspace` 与 CI 门禁。涉及回测/引擎/策略行为时，
+   再在本地跑 `scripts/golden_baseline.sh compare` 对比真实数据基线（`GOLDEN_SYNTH=1` 改用确定性
+   合成数据、`GOLDEN_PRODUCTS=trader` 限定单产品，详见脚本头部注释）。
 2. 更新本文件，按语义化版本提升 `[workspace.package] version`（0.x 破坏性变更升次版本号）。
 3. `git tag vX.Y.Z`，推送到 GitHub 远端与本地裸仓（产品本地构建通过 `.cargo/config.toml` 源替换到本地裸仓同名 tag，无需访问远端）。
 4. 各产品仓（Trader/Arbitrage/Scope/Factor）用 `node scripts/sync-release.mjs --tag vX.Y.Z` 同步全部版本锚点
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
+
+## [v0.32.0] - 2026-12-23
+
+### 新增
+
+- `scripts/golden_baseline.sh`：新增 `GOLDEN_SYNTH=1` 合成数据模式（临时工作区用
+  `synth` 固定种子生成数据，不触碰仓库真实 `data/`；未指定快照目录时默认用
+  `baselines-synth/`）与 `GOLDEN_PRODUCTS` 单产品过滤；发布流程补充本地基线对比步骤。
+
+### 修复
+
+- `compat-product.yml` 兼容矩阵的 Shared patch 列表补上 `yixin-cli`，共享 CLI 改动不再漏检。
+
+### 文档
+
+- `yixin-strategy-trading` 模块文档补充研究侧/实盘侧共享边界（拆分预案）。
 
 ## [v0.31.2] - 2026-12-22
 

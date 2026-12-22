@@ -50,6 +50,7 @@ jobs:
           yixin-app = { path = "../YiXinShared/crates/app" }
           yixin-strategy-trading = { path = "../YiXinShared/crates/strategy-trading" }
           yixin-desktop = { path = "../YiXinShared/crates/desktop" }
+          yixin-cli = { path = "../YiXinShared/crates/cli" }
           '@ | Set-Content -Encoding utf8 .cargo/config.toml
       - name: Test ${{ inputs.product }}
         working-directory: ws/${{ inputs.product }}

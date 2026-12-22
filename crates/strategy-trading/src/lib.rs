@@ -2,6 +2,16 @@
 //!
 //! 模块通过 [`StrategyTradingModule`] 向框架登记自己拥有的策略工厂
 //! （`sma_cross` / `breakout` / `script`）；其他策略（如价差）由产品模块登记。
+//!
+//! # 共享边界（拆分预案）
+//!
+//! 当前三产品均同时使用研究侧与实盘侧，暂不拆分；新增模块前先归入一侧：
+//! - 研究侧：`services`（回测/优化/回放/策略服务）、`equivalence`、`inline`；
+//! - 实盘侧：`session`、`trading`、`close`、`compliance`、`reconcile`、
+//!   `journal`、`order_journal`、`instance_store`、`position_store`；
+//! - 两侧共用：`strategy_factory`（回测构建与实盘实例管理走同一注册表）。
+//!
+//! 若将来出现只需研究侧的产品，再按此边界加 feature 门控或拆分 crate。
 
 pub mod close;
 pub mod compliance;

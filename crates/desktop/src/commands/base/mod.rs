@@ -26,3 +26,48 @@ pub use md::{
     md_subscribe, md_unsubscribe,
 };
 pub use products::{ProductInput, ProductView, list_products, save_product};
+
+/// 基础命令组命令名，与产品壳的 `#[tauri::command]` 包装一一对应。
+pub const COMMAND_NAMES: &[&str] = &[
+    // info
+    "app_info",
+    "list_modules",
+    "system_health",
+    "runtime_metrics",
+    "list_instruments",
+    "instrument_spec",
+    "option_greeks",
+    // products
+    "list_products",
+    "save_product",
+    // config
+    "load_config",
+    "save_config",
+    // data
+    "data_revision",
+    "validate_store_all",
+    "dataset_readiness",
+    "tick_overview",
+    "list_dataset_infos",
+    "delete_dataset",
+    "delete_dataset_range",
+    "clear_all_data",
+    "export_dataset",
+    "generate_mock",
+    "import_csv",
+    "import_csv_batch",
+    "import_history",
+    "update_from_sina",
+    "cancel_data_task",
+    "list_contracts",
+    // market
+    "market_overview",
+    "get_market",
+    "normalize_instrument",
+    // md（行情网关与账户）
+    "list_accounts",
+    "md_start",
+    "md_stop",
+    "md_subscribe",
+    "md_unsubscribe",
+];

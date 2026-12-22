@@ -9,6 +9,17 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（本地构建通过 `[patch]` 指向工作区源码，无需推送）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag，并跑全量测试。
 
+## [v0.15.0] - 2026-12-22
+
+### 新增
+
+- `yixin-desktop`：桌面壳命令名清单与处理器注册宏上移共享（S4 第七步）：
+  - `commands::base::COMMAND_NAMES`、`commands::strategy_trading::{COMMON_COMMAND_NAMES, CTA_COMMAND_NAMES}`
+    作为三端命令名的单一来源。
+  - `shared_handler!` / `cta_handler!` 按共享清单生成 `tauri::generate_handler!`，
+    产品壳只追加各自专属命令（Trader 的 `cancel_backtest`；Arbitrage 的 `run_backtest_source`
+    与套利命令；Scope 的多账户群组、全局风控与策略模板命令）。
+
 ## [v0.14.0] - 2026-12-22
 
 ### 新增

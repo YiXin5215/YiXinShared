@@ -9,6 +9,17 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（本地构建通过 `[patch]` 指向工作区源码，无需推送）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag，并跑全量测试。
 
+## [v0.5.0] - 2026-12-22
+
+### 新增
+
+- `yixin-app`：应用基础层新 crate（S3 第一步），上移工作区路径与产品档案
+  （`AppPaths`、`AppPaths::with_profile`、`Product` 与 `discover_for_gui(Product)`，
+  合并 Arbitrage 的档案隔离、Scope 的 `brand_root`/`tls_dir`）、CTP 流目录命名
+  （`flow_tag`/`front_tag`）与 `AppError`/`AppResult`。
+- 三产品 `crates/app` 改为 re-export 共享 `yixin-app` 的 `error`/`paths`/`flow` 模块，
+  Trader/Arbitrage 的 `src-tauri` 改用共享 `flow_tag`。
+
 ## [v0.4.0] - 2026-12-22
 
 ### 新增

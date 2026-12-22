@@ -61,3 +61,18 @@ jobs:
       - name: Check ${{ matrix.product }} desktop shell
         working-directory: ws/${{ matrix.product }}
         run: cargo check --manifest-path src-tauri/Cargo.toml
+      # 兼容矩阵同时用同级 Shared 检出同步并构建产品 UI，防止共享 UI 改动只在产品仓才暴露问题。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ws/${{ matrix.product }}/ui/package-lock.json
+      - name: Install ${{ matrix.product }} UI deps
+        working-directory: ws/${{ matrix.product }}/ui
+        run: npm ci
+      - name: Test ${{ matrix.product }} UI
+        working-directory: ws/${{ matrix.product }}/ui
+        run: npm test
+      - name: Build ${{ matrix.product }} UI
+        working-directory: ws/${{ matrix.product }}/ui
+        run: npm run build

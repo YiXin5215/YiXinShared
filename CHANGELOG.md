@@ -9,6 +9,18 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（产品本地构建通过 `.cargo/config.toml` 源替换到本地裸仓同名 tag，无需访问远端）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag；根与 `src-tauri` 的 `Cargo.lock` 中使用同一 tag 的 `git+` 源与锁定提交，本地 `.cargo/config.toml` 源替换同步改 tag，然后跑全量测试。
 
+## [v0.21.0] - 2026-12-22
+
+### 新增
+
+- `@yixin/ui`：共享主题模块 `theme.ts`（深/浅色切换、首屏应用、持久化与 `<meta name="theme-color">`
+  同步），`theme-color` 由各产品薄包装传入自身配色。
+
+### 工程与 CI
+
+- Shared 兼容矩阵新增三产品 UI 的 `npm ci` / `npm test` / `npm run build` 检查，
+  直接验证当前 Shared 检出同步到各产品后的测试与构建结果。
+
 ## [v0.20.0] - 2026-12-22
 
 ### 新增

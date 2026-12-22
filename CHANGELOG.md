@@ -9,6 +9,22 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（本地构建通过 `[patch]` 指向工作区源码，无需推送）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag，并跑全量测试。
 
+## [v0.8.0] - 2026-12-22
+
+### 新增
+
+- `yixin-strategy-trading`：上移策略交易模块（S3），以 Trader 为基线并合入 Arbitrage 功能并集：
+  - 策略服务：`StrategyService`、`BacktestService`（`run_with_progress` 进度回调、
+    `run_for_report`、`run_with_params_opts`、`run_slice_opts`/`run_slice_ticks_opts`、
+    主力连续换月 `roll_plans`/`normalize_continuous`、双腿成交延迟、指标采集与价差报告元信息）、
+    `OptimizationService`（`OptimizeControl` 取消控制、`run_with`、多折 walk-forward）、
+    `ReplayService`。
+  - 实盘与配套：`TradingService`（经 `TdGatewayApi`/`GatewayRouter` 依赖网关、panic 后恢复、
+    拒单回滚、合规日志）、会话生命周期、策略工厂、`close`、实例/持仓/委托/成交持久化、
+    只读对账、原生策略实盘等价性护栏（提示文案按 `Product::binary_name()` 输出）与内联编译。
+- 三产品 `crates/mod-strategy-trading` 改为 re-export 共享 `yixin-strategy-trading`；
+  产品根与 `src-tauri` 的共享依赖 `tag` 升至 `v0.8.0` 并增加对应 `[patch]`。
+
 ## [v0.7.0] - 2026-12-22
 
 ### 新增

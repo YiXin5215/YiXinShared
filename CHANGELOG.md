@@ -9,6 +9,18 @@
 3. `git tag vX.Y.Z`，推送到本地裸仓与远端（产品本地构建通过 `.cargo/config.toml` 源替换到本地裸仓同名 tag，无需访问远端）。
 4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag；根与 `src-tauri` 的 `Cargo.lock` 中使用同一 tag 的 `git+` 源与锁定提交，本地 `.cargo/config.toml` 源替换同步改 tag，然后跑全量测试。
 
+## [v0.18.0] - 2026-12-22
+
+### 新增
+
+- `@yixin/ui`：共享 UI 第二批（S5 迭代）——合并三端公共基础组件库 `ui.tsx`
+  （含 Tabs/Field/Stat/SortTh/ErrorBoundary/ErrorBanner/ConfirmDialog/Empty/Toast 系列/
+  Sparkline 等）、风险告警列表 `components/risk/RiskAlertList.tsx`、`usePersistedState`/
+  `useVirtualRows` 持久化与虚拟滚动 hook、`useDatasets` 统一数据集数据源（兼容历史数据
+  与套利数据集两种消费方式），以及参数化 localStorage key 的指标库 `indicators.ts`
+  （`loadIndicatorSettingsForKey`/`saveIndicatorSettingsForKey`，各产品在薄包装中保留
+  自己的 key）。补充指标库 node:test 单测。
+
 ## [v0.17.0] - 2026-12-22
 
 ### 新增

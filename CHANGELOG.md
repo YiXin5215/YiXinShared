@@ -6,8 +6,16 @@
 
 1. 在 `main` 上完成改动并通过 `cargo test --workspace` 与 CI 门禁。
 2. 更新本文件，按语义化版本提升 `[workspace.package] version`（0.x 破坏性变更升次版本号）。
-3. `git tag vX.Y.Z`，推送到本地裸仓与远端（本地构建通过 `[patch]` 指向工作区源码，无需推送）。
-4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag，并跑全量测试。
+3. `git tag vX.Y.Z`，推送到本地裸仓与远端（产品本地构建通过 `.cargo/config.toml` 源替换到本地裸仓同名 tag，无需访问远端）。
+4. 三个产品仓将 `yixin-*` 依赖的 `tag` 统一改为新 tag；根与 `src-tauri` 的 `Cargo.lock` 中使用同一 tag 的 `git+` 源与锁定提交，本地 `.cargo/config.toml` 源替换同步改 tag，然后跑全量测试。
+
+## [未发布]
+
+### 工程与 CI
+
+- Shared CI 严格 clippy 门禁纳入 `yixin-strategy-trading`、`yixin-desktop`。
+- 兼容矩阵改用 `.cargo/config.toml` 把产品共享依赖 patch 到同级 Shared 检出（不再依赖产品仓内本机路径），并补充三产品桌面壳 `cargo check`。
+- 产品仓 CI 的共享副本检查覆盖全部新迁共享 crate，并防止 `crates/app`、`crates/mod-strategy-trading` 薄包装目录重新堆积实现文件。
 
 ## [v0.16.0] - 2026-12-22
 

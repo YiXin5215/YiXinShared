@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CTP 行情 API 的 C 语言桥接层。
  *
  * CTP 官方 SDK 只导出 C++ 类（符号是 mangled 的），Rust 无法直接 extern "C" 调用，

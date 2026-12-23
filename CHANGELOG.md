@@ -13,6 +13,16 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.34.1] - 2026-12-24
+
+### 修复
+
+- `crates/gateway-ctp/bridge/` 下四个 C++ 桥接文件补 UTF-8 BOM 头。此前文件无 BOM，
+  中文 Windows 上 cl.exe 按系统 ANSI 码页（936）解码 UTF-8 中文注释，行末汉字尾字节吞掉
+  换行、下一行代码被并进注释，产品仓开 `ctp` feature 编译时报一串 C2059 / C2143 / C3927
+  语法错误。BOM 只对单个文件生效，不影响 CTP SDK 的 GBK 头文件。
+- `crates/gateway-ctp/build.rs` 在 `compile_bridge` 注释中记录该约束，防止后续编辑误删 BOM。
+
 ## [v0.34.0] - 2026-12-24
 
 ### 新增

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CTP 交易 API（TraderApi）的 C 语言桥接层。
  *
  * 与行情桥接同样的理由：CTP 官方 SDK 只导出 C++ 类（符号是 mangled 的），

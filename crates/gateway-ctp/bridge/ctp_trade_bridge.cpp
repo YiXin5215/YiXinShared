@@ -1,4 +1,4 @@
-// CTP 交易 API -> C ABI 的桥接实现。
+﻿// CTP 交易 API -> C ABI 的桥接实现。
 //
 // 编译方式见 build.rs：由 cc crate 使用 C++11 编译为静态库，与官方
 // thosttraderapi 一起链接进最终二进制。

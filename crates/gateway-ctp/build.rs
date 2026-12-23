@@ -162,6 +162,11 @@ fn load_sdk(
 }
 
 /// 编译一个 bridge；每个 bridge 单独一个 `cc::Build`，互不共享 include 目录。
+///
+/// ⚠️ `bridge/` 下四个文件都带 UTF-8 BOM，别去掉。注释里有中文，无 BOM 时 cl.exe
+/// 按系统 ANSI 码页（中文环境是 936）解码，行末汉字的尾字节会吞掉换行，下一行代码
+/// 被并进注释，报出一串看不懂的语法错误（C3927 / C2059 / C2143）。BOM 只对单个文件
+/// 生效，不会影响 CTP SDK 那些 GBK 头文件的解读，比全局 `/source-charset` 安全。
 fn compile_bridge(target_os: &str, out: &str, include: &Path, source: &str, legacy: bool) {
     let mut build = cc::Build::new();
     build

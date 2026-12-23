@@ -36,9 +36,13 @@ npm test                               # 等价性与守卫测试（tests/css-sp
 
 ```bash
 # 产品仓 ui/ 目录下（脚本从 ../../YiXinShared/ui/scripts 或 CI 的 ../.shared/ui/scripts 定位）
+npm run build           # 门禁跑的是构建产物，改完样式要先 build
 npm run render-check    # 比对 ui/tests/render-snapshot.json，不一致 exit 1
 npm run render-update   # 确认改动是有意的之后，重新生成快照并提交
 ```
+
+`render-update` 同样先做骨架检查：页面没挂载时拒绝写快照（确有特殊场景可加 `--force`），
+否则会把手工改坏的中间状态固化成基线。
 
 采集范围与稳定性约定：
 

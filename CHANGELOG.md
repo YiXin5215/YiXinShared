@@ -13,6 +13,28 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.34.0] - 2026-12-24
+
+### 新增
+
+- `ui/scripts/render-smoke.mjs`：零依赖的渲染冒烟门禁。本机 Edge/Chrome `--headless=new` +
+  Node 内置 `WebSocket` 直连 CDP（不引入 Playwright/Puppeteer），`node:http` 起随机端口静态服务
+  加载产品 `ui/dist`，深/浅两套主题各跑一轮并逐个点击导航页，采集 26 项与文案无关的
+  computed style（display、grid 轨道、字号字重、配色、圆角、内边距、阴影等）写入快照并比对。
+  骨架选择器缺失时直接判失败并附页面 JS 报错，避免把「前端根本没挂载」误录成基线。
+- `ui/baselines/styles/README.md` 补「渲染冒烟门禁」章节：调用方式、采集范围、稳定性约定
+  （`color(srgb)` 归一、px 三位小数、丢弃易变字段）与负向测试结论。
+- `product-ci.yml` 的 ui 作业在 Build 之后执行 `npm run render-check`。
+
+### 说明
+
+- 门禁脚本留在共享仓，产品仓各放一个薄入口 `ui/scripts/render-smoke.mjs`（按 `sync-shared.mjs`
+  相同的候选路径定位共享脚本）与 `ui/tests/render-snapshot.json` 快照，`package.json` 增加
+  `render-check` / `render-update` 两条脚本。
+- 负向测试：用抽取当时那份残缺 `ui/src/styles.css` 重新构建后门禁报 70 处差异，正是当初
+  肉眼所见的崩坏根因（`input/select` 被套上 `.app` 的 `display: grid` 与网格轨道、危险色渗入控件），
+  换回生成版本后通过。此前 `tsc`、`vite build`、`cargo` 对这份残缺样式全部放行。
+
 ## [v0.33.0] - 2026-12-23
 
 ### 修复

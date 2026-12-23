@@ -121,3 +121,8 @@ jobs:
       - name: Build
         run: npm run build
         working-directory: ui
+      # 渲染冒烟：无头 Edge 加载构建产物，比对仓库里的样式快照。
+      # 构建/类型检查抓不到 CSS 层叠被破坏（选择器列表残缺时解析器静默丢规则），这一步补上。
+      - name: Render smoke
+        run: npm run render-check
+        working-directory: ui

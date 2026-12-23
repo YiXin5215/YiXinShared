@@ -13,6 +13,36 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.33.0] - 2026-12-23
+
+### 修复
+
+- `ui/src/styles/base.css` 改为脚本生成。此前手工抽取按行删减选择器列表，留下
+  `button, input, select,` 这类悬空逗号，使产品端 `.app` 的网格布局被套用到所有按钮/输入框，
+  同时丢失 `html, body, #root { height: 100% }` 与表单控件的 `font: inherit; color: inherit`，
+  三产品界面比例与配色同时错乱。新 `base.css` 由基线重新生成，规则完整、顺序与抽取前一致。
+- 基线修复两处跨产品缺陷：`font-family: var(--font-mono)` → `var(--mono)`（`--font-mono`
+  三产品均未定义，原写法在计算值阶段失效）；`.toast.success` 的 `border-left-color`
+  由 `var(--success)`（仅 Arbitrage 定义）改为三产品都有的 `var(--ok-color)`。
+
+### 新增
+
+- `ui/scripts/css-parse.mjs`、`ui/scripts/split-styles.mjs`：确定性共享样式抽取工具。
+  只迁移「三产品完全一致的整条规则」，绝不拆分选择器列表；对每条候选规则做层叠安全检查
+  （与原位置之前的本地规则同特异性 + 选择器可能重叠 + 属性有交集则不迁移），
+  并排除与参考产品（Trader）顺序相反的冲突规则；输出 `base.css`、
+  `generated/<product>.styles.css` 与 `generated/split-report.json`，支持 `--check` 校验漂移。
+- `ui/baselines/styles/{trader,arbitrage,scope}.css`：三产品抽取前样式基线，
+  作为抽取输入与视觉真相，附 `README.md` 说明来源与更新规则。
+- `ui/tests/css-split.test.ts`：等价性与守卫测试——规则集合不增不减、层叠先后关系不翻转、
+  生成产物无残缺选择器列表、`base.css` 引用的自定义属性在三产品均有定义、`base.css` 不含设计令牌。
+- CI（`ci.yml` 的 ui 作业）新增 `npm run check-styles`，禁止手工编辑 `base.css` 造成漂移。
+
+### 变更
+
+- 本轮抽取结果：共享规则 568 条（另排除 94 条存在顺序依赖的规则，宁可重复也不改层叠结果）；
+  Trader 5313→1483 行、Arbitrage 6029→2200 行、Scope 5829→1988 行。
+
 ## [v0.32.0] - 2026-12-23
 
 ### 新增

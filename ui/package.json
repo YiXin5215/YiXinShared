@@ -1,11 +1,13 @@
 {
   "name": "@yixin/ui",
   "private": true,
-  "version": "0.32.0",
+  "version": "0.33.0",
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "split-styles": "node scripts/split-styles.mjs",
+    "check-styles": "node scripts/split-styles.mjs --check"
   },
   "devDependencies": {
     "@tauri-apps/api": "^2.1.1",

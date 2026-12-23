@@ -51,6 +51,9 @@ jobs:
         run: npm ci
       - name: Test
         run: npm test
+      # 共享样式只能由脚本生成：校验 base.css 与三产品生成产物未漂移。
+      - name: Check shared CSS split
+        run: npm run check-styles
       # 共享 UI 独立类型门禁：@yixin/ui-types 由占位声明替代，真实类型仍由产品 ts-rs 注入。
       - name: Typecheck
         run: npm run typecheck

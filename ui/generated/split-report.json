@@ -1,0 +1,276 @@
+{
+  "reference": "trader",
+  "products": [
+    "trader",
+    "arbitrage",
+    "scope"
+  ],
+  "baseRules": 568,
+  "stats": {
+    "trader": {
+      "totalRules": 755,
+      "migratedRules": 568,
+      "localRules": 187,
+      "baselineLines": 5313,
+      "generatedLines": 1490
+    },
+    "arbitrage": {
+      "totalRules": 852,
+      "migratedRules": 568,
+      "localRules": 284,
+      "baselineLines": 6029,
+      "generatedLines": 2211
+    },
+    "scope": {
+      "totalRules": 831,
+      "migratedRules": 568,
+      "localRules": 263,
+      "baselineLines": 5829,
+      "generatedLines": 1998
+    }
+  },
+  "exclusionRounds": 4,
+  "rejectedCount": 94,
+  "rejectedSample": [
+    {
+      "key": " |@| .status-pill:has(.pill-dot.ok) |@| border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok-color);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".foot-dot.ok"
+    },
+    {
+      "key": " |@| .page-head h1 |@| margin: 0 0 0.24rem; font-size: 1.44rem; font-weight: 650; letter-spacing: -0.01em;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".brand-text h1"
+    },
+    {
+      "key": " |@| .card-head h2::before |@| content: \"\"; width: 0.24rem; height: 0.96rem; border-radius: 0.16rem; background: var(--accent-2);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button::before"
+    },
+    {
+      "key": " |@| .card-head p |@| margin: 0.24rem 0 0;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".page-head p"
+    },
+    {
+      "key": " |@| button:not([class]) |@| height: var(--ctl-lg); padding: 0 1rem; border: 0.08rem solid var(--line); border-radius: var(--radius-ctrl); background: var(--panel-2); color: var(--text); font-size: 0.96rem; white-space: nowrap; transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform 0.1s ease;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active"
+    },
+    {
+      "key": " |@| button.primary , button.ghost , button.danger |@| height: var(--ctl-lg); padding: 0 1.04rem; border: 0.08rem solid transparent; border-radius: var(--radius-ctrl); font-size: 0.96rem; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease, transform 0.1s ease;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| button.primary |@| background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: #fff; font-weight: 600; box-shadow: 0 0.32rem 1.12rem color-mix(in srgb, var(--accent) 24%, transparent);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| button.ghost |@| border-color: var(--line); background: var(--panel-2); color: var(--text);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| button:disabled |@| opacity: 0.4; cursor: not-allowed;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| button.small-btn |@| height: var(--ctl-md); padding: 0 0.72rem; border-radius: var(--radius-ctrl-sm); font-size: 0.88rem;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .tag.ok |@| border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok-color);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".foot-dot.ok"
+    },
+    {
+      "key": " |@| .conn-pill.ok |@| border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok-color);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".foot-dot.ok"
+    },
+    {
+      "key": " |@| .desk-split::before |@| content: \"\"; position: absolute; inset: -0.2rem;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".cost-chart-title::before"
+    },
+    {
+      "key": " |@| .watch-add button |@| display: flex; align-items: center; justify-content: center; border: 0.08rem solid var(--line); border-radius: var(--radius-ctrl-sm); background: var(--panel-2); color: var(--muted);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .watch-add button:hover |@| border-color: var(--accent-2); color: var(--accent-2);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active"
+    },
+    {
+      "key": " |@| .seg button |@| height: var(--seg-h); padding: 0 0.8rem; border: 0; border-radius: var(--radius-ctrl-sm); background: transparent; color: var(--muted); font-size: 0.88rem; white-space: nowrap; transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s var(--ease-out);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .seg button:hover |@| color: var(--text);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active"
+    },
+    {
+      "key": " |@| .seg button.active |@| background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-2); box-shadow: inset 0 0 0 0.08rem color-mix(in srgb, var(--accent) 38%, transparent), inset 0 0.08rem 0 rgba(255, 255, 255, 0.06);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active"
+    },
+    {
+      "key": " |@| .kline-tools > button , .kline-tools > select , .kline-tool-group , .kline-hint |@| flex: 0 0 auto;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": "button.link"
+    },
+    {
+      "key": " |@| .kline-tools button |@| height: var(--ctl-xs); min-width: 1.76rem; padding: 0 0.4rem; border: 0.08rem solid var(--line); border-radius: 0.32rem; background: color-mix(in srgb, var(--panel-2) 82%, transparent); color: var(--muted); font-size: 0.8rem;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .kline-tools button:hover |@| border-color: var(--line-strong); color: var(--text);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active"
+    },
+    {
+      "key": " |@| .kline-tools button.on |@| border-color: var(--accent-2); color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 14%, transparent);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active"
+    },
+    {
+      "key": " |@| .ind-settings-head button |@| width: 1.4rem; height: 1.4rem; border: 0; border-radius: 0.24rem; background: transparent; color: var(--muted); font-size: 1rem; line-height: 1;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .ind-settings-head button:hover |@| background: var(--panel-3); color: var(--text);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active"
+    },
+    {
+      "key": " |@| .ind-settings-foot button |@| height: var(--ctl-xs); padding: 0 0.6rem; border: 0.08rem solid var(--line); border-radius: 0.32rem; background: transparent; color: var(--muted); font-size: 0.74rem;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .ind-settings-foot button:hover |@| border-color: var(--line-strong); color: var(--text);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active"
+    },
+    {
+      "key": " |@| .ind-settings-foot button.primary |@| border-color: var(--accent-2); color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 14%, transparent);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active"
+    },
+    {
+      "key": " |@| .ticket-quicks button |@| height: var(--ctl-md); padding: 0; border: 0.08rem solid var(--line); border-radius: var(--radius-ctrl-sm); background: var(--panel-2); color: var(--muted); font-size: 0.84rem;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .ticket-quicks button:hover:not(:disabled) |@| border-color: var(--line-strong); color: var(--text);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active .nav-icon"
+    },
+    {
+      "key": " |@| .ticket-line select |@| height: var(--ctl-md); font-size: 0.88rem;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".kline-tools select"
+    },
+    {
+      "key": " |@| .ticket-seg button |@| flex: 1; padding: 0; text-align: center; font-size: 0.84rem;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .ticket-price-row button |@| height: var(--ctl-md); border: 0.08rem solid var(--line); border-radius: var(--radius-ctrl-sm); background: var(--panel-2); color: var(--muted); font-size: 1.04rem;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .ticket-price-chips button |@| height: var(--ctl-sm); padding: 0 0.16rem; border: 0.08rem solid var(--line); border-radius: var(--radius-ctrl-sm); background: transparent; color: var(--muted); font-family: var(--mono); font-size: 0.76rem;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .ticket-price-chips button:hover:not(:disabled) |@| border-color: var(--accent-2); color: var(--accent-2);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active .nav-icon"
+    },
+    {
+      "key": " |@| .qty-row > button |@| height: var(--ctl-md); min-width: var(--ctl-md); padding: 0 0.48rem; border: 0.08rem solid var(--line); border-radius: var(--radius-ctrl-sm); background: var(--panel-2); color: var(--muted); font-size: 0.84rem;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button"
+    },
+    {
+      "key": " |@| .qty-row > button.active |@| border-color: var(--accent-2); color: var(--accent-2); background: color-mix(in srgb, var(--accent) 12%, transparent);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".nav button.active"
+    },
+    {
+      "key": " |@| .watch-item:hover |@| background: var(--hover-fill);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".watch-remove:hover"
+    },
+    {
+      "key": "@media (max-width: 82.5em) |@| .desk .strip-stat |@| flex: 1 1 auto;",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".desk .quote-chart"
+    },
+    {
+      "key": "@media (max-width: 67.5em) |@| .app |@| grid-template-columns: 16.48rem minmax(0, 1fr);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".app"
+    },
+    {
+      "key": "@media (max-width: 67.5em) |@| .app.nav-collapsed |@| grid-template-columns: 4.8rem minmax(0, 1fr);",
+      "reason": "order-dependency-with-local",
+      "product": "trader",
+      "local": ".app.nav-collapsed"
+    }
+  ]
+}

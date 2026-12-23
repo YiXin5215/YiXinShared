@@ -13,6 +13,16 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.34.2] - 2026-12-24
+
+### 修复
+
+- `crates/core/src/instrument.rs`：`InstrumentId::new()` 在交易所为空时回退按品种前缀推断
+  （与 `FromStr` 语义一致）。此前 CTP 行情回报的 `ExchangeID` 为空时，网关 `build_tick` 直接
+  `new("", "RM701")` 会产出前导点的畸形标识 `.RM701`；前端 `handleTick` 把它当作概览之外的
+  新合约 push 进 quotes，实盘推送期间自选表会凭空多出一条格式不正确的行。落盘与文本解析路径
+  不受影响（`FromStr` 本就拒绝空前缀），新增单测锁住空交易所回退行为。
+
 ## [v0.34.1] - 2026-12-24
 
 ### 修复

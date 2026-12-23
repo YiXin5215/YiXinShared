@@ -119,9 +119,16 @@ pub struct InstrumentId {
 
 impl InstrumentId {
     pub fn new(exchange: impl Into<Arc<str>>, symbol: impl Into<Arc<str>>) -> Self {
-        let exchange: Arc<str> = exchange.into();
-        let exchange: Arc<str> = Arc::from(exchange.trim().to_ascii_uppercase());
         let symbol: Arc<str> = symbol.into();
+        let exchange: Arc<str> = exchange.into();
+        let mut exchange: Arc<str> = Arc::from(exchange.trim().to_ascii_uppercase());
+        // 网关回报偶尔交易所字段为空（如 CTP 部分行情 tick）：回退到按品种推断，
+        // 否则 Display 会拼出前导点的畸形标识（`.RM701`），前端当成新合约混进自选。
+        if exchange.is_empty() {
+            if let Some(inferred) = infer_exchange(&symbol) {
+                exchange = Arc::from(inferred);
+            }
+        }
         let symbol = normalize_code(&exchange, &symbol);
         InstrumentId {
             exchange,
@@ -308,6 +315,16 @@ mod tests {
         assert!("xx2601".parse::<InstrumentId>().is_err());
         assert!("SHFE.".parse::<InstrumentId>().is_err());
         assert!(".rb2601".parse::<InstrumentId>().is_err());
+    }
+
+    #[test]
+    fn empty_exchange_falls_back_to_inference() {
+        // 网关回报交易所字段为空时按品种推断，不产生前导点的畸形标识。
+        let id = InstrumentId::new("", "RM701");
+        assert_eq!(id.exchange(), "CZCE");
+        assert_eq!(id.to_string(), "CZCE.RM701");
+        // 与裸代码解析结果一致，避免实盘 tick 混进一条重复的自选行。
+        assert_eq!(id, "RM701".parse::<InstrumentId>().unwrap());
     }
 
     #[test]

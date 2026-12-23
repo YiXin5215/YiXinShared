@@ -12,6 +12,8 @@
 // 3. 静态服务器由本脚本起停，端口随机，不依赖 vite preview。
 // 4. 深/浅两套主题各跑一轮，并逐个点击导航页，覆盖各页面专属样式；
 //    页面骨架（.app/.sidebar/…）缺失时直接判失败，而不是留下一堆"元素不见了"的静默差异。
+// 5. 切页后等待导航激活、懒加载占位消失、网络空闲且页面 DOM 签名连续稳定再采集，
+//    避免慢机器/CI 上采到上一页，造成偶发的样式误报。
 import { createServer } from "node:http";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { spawn } from "node:child_process";
@@ -223,6 +225,32 @@ class Cdp {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** 页面状态表达式：挂载、懒加载占位、导航激活与当前页 DOM 签名，用于判断页面已稳定。 */
+function pageStateExpression(index = -1) {
+  return `(() => {
+    const btns = [...document.querySelectorAll('.nav button')];
+    const btn = ${index >= 0 ? `btns[${index}]` : "null"};
+    const activeOf = (b) => {
+      if (!b) return false;
+      const cls = String(b.className ?? '');
+      return b.getAttribute('aria-current') === 'page' || /(^|\\s)(active|selected|is-active)(\\s|$)/.test(cls);
+    };
+    const root = document.querySelector('#root');
+    const page = document.querySelector('.page');
+    const loading = !!document.querySelector('.page-loading');
+    const html = page ? page.innerHTML : '';
+    let hash = 0;
+    for (let i = 0; i < html.length; i += 1) hash = (hash * 31 + html.charCodeAt(i)) | 0;
+    return {
+      mounted: !!root && root.children.length > 0,
+      hasMarker: btns.some(activeOf),
+      active: activeOf(btn),
+      loading,
+      sig: page && html.length > 0 ? html.length + '|' + hash : '',
+    };
+  })()`;
+}
+
 /** 生成采集脚本：遍历选择器，取首个匹配元素的关键 computed 属性与实例数。 */
 function collectExpression(props, selectors) {
   return `(async () => {
@@ -327,6 +355,17 @@ try {
       pageErrors.push(`${entry.source ?? "log"}: ${entry.text}`);
     }
   });
+  // 跟踪未完成的网络请求，懒加载分块下载中不采集，避免把渲染到一半的页面当稳定态。
+  const inflight = new Set();
+  const endRequest = (params) => {
+    if (params.requestId) inflight.delete(params.requestId);
+  };
+  cdp.on("Network.requestWillBeSent", (params) => {
+    if (params.requestId) inflight.add(params.requestId);
+  });
+  cdp.on("Network.loadingFinished", endRequest);
+  cdp.on("Network.loadingFailed", endRequest);
+  await cdp.send("Network.enable");
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 
   const wanted = arg("theme", "both");
@@ -340,7 +379,7 @@ try {
       source: `try { localStorage.setItem("rt.theme", ${JSON.stringify(theme)}); } catch {}`,
     });
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${httpPort}/${entry}` });
-    await waitForMount(cdp);
+    await waitForMount(cdp, inflight);
     const rootData = await collect(cdp);
     const pages = { root: rootData };
     const mark = (data) => {
@@ -355,8 +394,10 @@ try {
     const tabCount = Number(rootData.counts?.[".nav button"] ?? 0);
     const limit = Math.min(Number(arg("tabs", "6")), tabCount);
     for (let i = 1; i < limit; i += 1) {
+      const before = await cdp.eval(pageStateExpression(i));
       await cdp.eval(`document.querySelectorAll('.nav button')[${i}]?.click(); true`);
-      await sleep(500);
+      const requireChange = !(before.hasMarker && before.active);
+      await waitForSwitch(cdp, inflight, i, before.sig, requireChange);
       pages[`tab${i}`] = await collect(cdp);
       mark(pages[`tab${i}`]);
     }
@@ -408,14 +449,64 @@ try {
   server.close();
 }
 
-/** 等待 React 挂载：#root 出现子节点，最多 10 秒。 */
-async function waitForMount(cdp) {
-  const deadline = Date.now() + 10000;
+/** 等待 React 挂载并稳定：页面内容出现、懒加载占位消失、网络空闲且签名连续稳定 180ms，最多 15 秒。 */
+async function waitForMount(cdp, inflight) {
+  const deadline = Date.now() + 15000;
+  let stableSig = null;
+  let stableSince = 0;
+  let noPageSince = 0;
   while (Date.now() < deadline) {
-    if (await cdp.eval("document.querySelector('#root')?.children.length > 0")) break;
-    await sleep(200);
+    const st = await cdp.eval(pageStateExpression(-1));
+    if (st.mounted && !st.loading && st.sig && inflight.size === 0) {
+      if (st.sig === stableSig) {
+        if (Date.now() - stableSince >= 180) return;
+      } else {
+        stableSig = st.sig;
+        stableSince = Date.now();
+      }
+    } else {
+      stableSig = null;
+      stableSince = 0;
+      // 已挂载但页面骨架一直没出现时尽快返回，让后续骨架检查给出明确报错。
+      if (st.mounted && !st.loading && !st.sig) {
+        if (!noPageSince) noPageSince = Date.now();
+        if (Date.now() - noPageSince >= 1200) return;
+      } else {
+        noPageSince = 0;
+      }
+    }
+    await sleep(90);
   }
-  await sleep(400);
+}
+
+/** 等待点击后的目标页完成切换：导航激活、懒加载结束、网络空闲且页面签名稳定 180ms，超时 15 秒报错。 */
+async function waitForSwitch(cdp, inflight, index, previousSig, requireChange, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
+  let stableSig = null;
+  let stableSince = 0;
+  while (Date.now() < deadline) {
+    const st = await cdp.eval(pageStateExpression(index));
+    const ready =
+      st.mounted &&
+      !st.loading &&
+      !!st.sig &&
+      (!requireChange || st.sig !== previousSig) &&
+      (!st.hasMarker || st.active) &&
+      inflight.size === 0;
+    if (ready) {
+      if (st.sig === stableSig) {
+        if (Date.now() - stableSince >= 180) return;
+      } else {
+        stableSig = st.sig;
+        stableSince = Date.now();
+      }
+    } else {
+      stableSig = null;
+      stableSince = 0;
+    }
+    await sleep(90);
+  }
+  throw new Error(`点击第 ${index + 1} 个导航按钮后 ${timeoutMs / 1000} 秒内页面未稳定切换到新内容`);
 }
 
 /** 在当前页面上执行采集脚本。 */

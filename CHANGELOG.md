@@ -13,6 +13,16 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.34.3] - 2026-12-24
+
+### 修复
+
+- `ui/scripts/render-smoke.mjs`：切页采集不再固定 `sleep(500)`，改为轮询等待目标导航激活、
+  `.page-loading` 懒加载占位消失、网络空闲且页面 DOM 签名连续稳定 180ms（初始挂载同样等待稳定，
+  切页 15 秒仍未完成直接报错）。此前在较慢的 CI 机器上分块尚未加载完就采集，会把上一页或骨架样式
+  当成当前页快照，导致 Scope CI 渲染冒烟偶发误报（同一快照重跑即过）。
+- `ui/baselines/styles/README.md`：补充上述切页等待约束的说明。
+
 ## [v0.34.2] - 2026-12-24
 
 ### 修复

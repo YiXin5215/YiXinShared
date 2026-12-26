@@ -170,7 +170,14 @@ impl TickRecorder {
                 .join(format!("{}", ymd_i32(day)))
                 .join(instrument.to_string());
             std::fs::create_dir_all(&dir)?;
-            let path = dir.join(format!("{:012}.parquet", self.seq));
+            // 多进程同时采集同一合约：文件名带 pid + 纳秒，避免 seq 同名互相覆盖。
+            let nonce = Utc::now().timestamp_nanos_opt().unwrap_or(0);
+            let path = dir.join(format!(
+                "{:012}-{}-{}.parquet",
+                self.seq,
+                std::process::id(),
+                nonce
+            ));
             write_ticks(&path, &ticks)?;
             written += ticks.len();
         }
@@ -195,12 +202,13 @@ impl TickRecorder {
                 Ok(v) => v,
                 Err(_) => continue,
             };
+            // 与 flush 同一把 (交易日, 合约) 锁，且必须先持锁再读：
+            // 否则读完到合并写回之间，其它进程 flush 的新小文件会被当成旧文件删掉。
+            let _guard = WriteGuard::acquire(&self.root, day, &instrument)?;
             let mut ticks = read_all_in_dir(&entry.path(), &instrument)?;
             if ticks.is_empty() {
                 continue;
             }
-            // 与 flush 同一把 (交易日, 合约) 锁：合并期间阻塞实时落库，防覆盖。
-            let _guard = WriteGuard::acquire(&self.root, day, &instrument)?;
             ticks.sort_by_key(|t| t.dt);
             ticks.dedup_by_key(|t| (t.dt, t.instrument.clone()));
             let merged = day_dir.join(format!("{}.parquet", instrument));
@@ -623,6 +631,27 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let mut rec = TickRecorder::new(tmp.path());
         assert_eq!(rec.flush().unwrap(), 0);
+    }
+
+    /// 多个产品共用同一份 tick 目录时，两个采集实例同时落盘不能互相覆盖。
+    #[test]
+    fn concurrent_recorders_keep_each_others_parts() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut a = TickRecorder::new(tmp.path());
+        let mut b = TickRecorder::new(tmp.path());
+        for s in 0..3 {
+            a.push(tick(13, s, 3000 + s as i64));
+        }
+        for s in 3..6 {
+            b.push(tick(13, s, 3000 + s as i64));
+        }
+        a.flush().unwrap();
+        b.flush().unwrap();
+        let day = NaiveDate::from_ymd_opt(2026, 11, 13).unwrap();
+        let inst: InstrumentId = "SHFE.rb2601".parse().unwrap();
+        assert_eq!(a.read_day(day, &inst).unwrap().len(), 6);
+        a.compact(day).unwrap();
+        assert_eq!(a.read_day(day, &inst).unwrap().len(), 6);
     }
 
     /// 跨进程写锁的进程内兜底：同一 (交易日, 合约) 的第二把句柄必须拿不到排他锁。

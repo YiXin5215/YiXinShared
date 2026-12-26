@@ -50,27 +50,66 @@ impl Product {
         }
     }
 
-    /// 安装形态下的共享数据根：Windows 用 `%LOCALAPPDATA%`，其余平台用 XDG/HOME。
+    /// 安装形态下的品牌根目录：Windows 用 `%LOCALAPPDATA%`，其余平台用 XDG/HOME。
     fn shared_root(self) -> PathBuf {
-        if let Some(dir) = std::env::var_os("LOCALAPPDATA") {
-            return self.brand_dir(Path::new(&dir));
-        }
-        if let Some(dir) = std::env::var_os("XDG_DATA_HOME") {
-            return self.brand_dir(Path::new(&dir));
-        }
-        if let Some(home) = std::env::var_os("HOME") {
-            return self.brand_dir(&PathBuf::from(home).join(".local").join("share"));
-        }
-        std::env::current_dir()
-            .unwrap_or_else(|_| PathBuf::from("."))
-            .join("yixin-data")
+        self.brand_dir(&installed_base())
     }
 }
 
+/// 共享行情数据目录名：多个产品（Trader / Arbitrage / Scope）读写同一份
+/// `bars/ticks/audit`，避免各自重复下载；`orders/positions` 等运行产物仍留在
+/// 各自的产品根目录下，互不串账。
+const SHARED_DATA_DIR: &str = "YiXinData";
+
+/// 安装形态的系统数据基目录：Windows 用 `%LOCALAPPDATA%`，其余平台用 XDG/HOME。
+fn installed_base() -> PathBuf {
+    if let Some(dir) = std::env::var_os("LOCALAPPDATA") {
+        return PathBuf::from(dir);
+    }
+    if let Some(dir) = std::env::var_os("XDG_DATA_HOME") {
+        return PathBuf::from(dir);
+    }
+    if let Some(home) = std::env::var_os("HOME") {
+        return PathBuf::from(home).join(".local").join("share");
+    }
+    std::env::current_dir()
+        .unwrap_or_else(|_| PathBuf::from("."))
+        .join("yixin-data")
+}
+
+/// 源码工作区的共享行情目录：仓库根的兄弟目录
+/// （`D:\Project\YiXinTrader` → `D:\Project\YiXinData`）。
+fn shared_data_for_workspace(root: &Path) -> Option<PathBuf> {
+    root.parent().map(|parent| parent.join(SHARED_DATA_DIR))
+}
+
+/// 安装形态的共享行情目录：`<系统数据目录>/YiXinData`。
+///
+/// 新目录尚未创建时兼容旧版单产品目录里的 `data/`（`YiXinTrader/data` 优先，
+/// 其次 `YiXinScope/data`），保证升级后原有行情仍能读出。
+fn shared_data_in_installed(base: &Path) -> PathBuf {
+    let shared = base.join(SHARED_DATA_DIR);
+    if shared.exists() {
+        return shared;
+    }
+    for legacy in ["YiXinTrader", "YiXinScope"] {
+        let old = base.join(legacy).join("data");
+        if old.is_dir() {
+            return old;
+        }
+    }
+    shared
+}
+
 /// 应用数据根目录：`config/`、`data/`、`strategies/`、`runs/`、`logs/` 都在其下。
+///
+/// 其中 [`Self::data_dir`] 在源码工作区 / 安装形态下会指向跨产品共享的行情目录，
+/// `orders/`、`positions/` 等账户运行产物则固定留在 `root/data/` 下。
 #[derive(Debug, Clone)]
 pub struct AppPaths {
     root: PathBuf,
+    /// 行情数据根目录（bars / ticks / audit 都在其下）。
+    data_root: PathBuf,
     /// 产品档案：套利交易端用它隔离账户配置与运行产物；策略交易端 / Scope 为 `None`。
     profile: Option<String>,
     /// 所属产品：仅用于日志/提示文案，不影响路径隔离。
@@ -79,11 +118,29 @@ pub struct AppPaths {
 
 impl AppPaths {
     pub fn new(root: impl Into<PathBuf>) -> Self {
+        let root = root.into();
+        let data_root = root.join("data");
         AppPaths {
-            root: root.into(),
+            root,
+            data_root,
             profile: None,
             product: Product::Trader,
         }
+    }
+
+    /// 覆盖行情数据根目录（共享目录），不影响 `orders/`、`positions/` 等本地运行产物。
+    pub fn with_data_root(mut self, data_root: impl Into<PathBuf>) -> Self {
+        self.data_root = data_root.into();
+        self
+    }
+
+    /// 源码工作区根目录对应的路径：行情数据指向兄弟目录 `../YiXinData`。
+    fn in_workspace(root: PathBuf, product: Product) -> Self {
+        let data_root = shared_data_for_workspace(&root).unwrap_or_else(|| root.join("data"));
+        AppPaths::new(root)
+            .with_data_root(data_root)
+            .with_profile(product.profile())
+            .with_product(product)
     }
 
     /// 以产品档案隔离配置与运行产物，同时保留共享的行情数据目录。
@@ -127,12 +184,12 @@ impl AppPaths {
         }
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         if let Some(root) = Self::find_workspace_root(&cwd) {
-            return AppPaths::new(root);
+            return Self::in_workspace(root, Product::Trader);
         }
         if let Ok(exe) = std::env::current_exe() {
             if let Some(dir) = exe.parent() {
                 if let Some(root) = Self::find_workspace_root(dir) {
-                    return AppPaths::new(root);
+                    return Self::in_workspace(root, Product::Trader);
                 }
                 if dir.join("config").is_dir() {
                     return AppPaths::new(dir.to_path_buf());
@@ -145,11 +202,11 @@ impl AppPaths {
         AppPaths::new(cwd)
     }
 
-    /// GUI 产品根目录：同源的多个产品共用同一份 `data/` 与合约/日历配置，
+    /// GUI 产品根目录：同源的多个产品共用同一份共享行情数据与合约/日历配置，
     /// 账户等运行产物按产品档案隔离。
     ///
     /// 与 [`Self::discover`] 的区别仅在安装形态：源码工作区仍用仓库根；
-    /// 安装包首次启动时落到系统共享数据目录，避免多个产品各自下载一份行情。
+    /// 安装包首次启动时落到系统共享目录，避免多个产品各自下载一份行情。
     pub fn discover_for_gui(product: Product) -> Self {
         let profile = product.profile();
         if let Ok(root) = std::env::var("YIXIN_ROOT") {
@@ -159,16 +216,12 @@ impl AppPaths {
         }
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         if let Some(root) = Self::find_workspace_root(&cwd) {
-            return AppPaths::new(root)
-                .with_profile(profile)
-                .with_product(product);
+            return Self::in_workspace(root, product);
         }
         if let Ok(exe) = std::env::current_exe() {
             if let Some(dir) = exe.parent() {
                 if let Some(root) = Self::find_workspace_root(dir) {
-                    return AppPaths::new(root)
-                        .with_profile(profile)
-                        .with_product(product);
+                    return Self::in_workspace(root, product);
                 }
                 if dir.join("config").is_dir() {
                     return AppPaths::new(dir.to_path_buf())
@@ -183,6 +236,7 @@ impl AppPaths {
                 .with_product(product);
         }
         AppPaths::new(product.shared_root())
+            .with_data_root(shared_data_in_installed(&installed_base()))
             .with_profile(profile)
             .with_product(product)
     }
@@ -206,8 +260,14 @@ impl AppPaths {
         self.root.join("config")
     }
 
-    /// 数据根目录（BarStore 内部会再拼 `bars/`）。
+    /// 共享行情数据根目录（BarStore 内部会再拼 `bars/`）。
     pub fn data_dir(&self) -> PathBuf {
+        self.data_root.clone()
+    }
+
+    /// 产品本地数据目录：运行产物（`orders/`、`positions/`）固定落在
+    /// `<root>/data`，不随共享行情目录漂移。
+    fn local_data_dir(&self) -> PathBuf {
         self.root.join("data")
     }
 
@@ -221,12 +281,12 @@ impl AppPaths {
 
     /// 订单流水：套利端落到 `data/orders/<profile>/`，与策略端隔离。
     pub fn orders_dir(&self) -> PathBuf {
-        self.scoped(self.data_dir().join("orders"))
+        self.scoped(self.local_data_dir().join("orders"))
     }
 
     /// 持仓快照目录：`data/positions/<账户>/`。
     pub fn positions_dir(&self) -> PathBuf {
-        self.scoped(self.data_dir().join("positions"))
+        self.scoped(self.local_data_dir().join("positions"))
     }
 
     /// CTP 流文件目录：同一账户在两个产品同时登录时不能共用，按档案隔离。
@@ -405,6 +465,64 @@ mod tests {
         assert_eq!(
             Product::Scope.brand_dir(base.path()),
             base.path().join("YiXinScope")
+        );
+    }
+
+    #[test]
+    fn shared_data_root_keeps_runtime_artifacts_local() {
+        let paths = AppPaths::new("root").with_data_root("shared");
+        assert_eq!(paths.data_dir(), PathBuf::from("shared"));
+        assert_eq!(paths.bars_dir(), PathBuf::from("shared/bars"));
+        assert_eq!(paths.ticks_dir(), PathBuf::from("shared/ticks"));
+        assert_eq!(paths.orders_dir(), PathBuf::from("root/data/orders"));
+        assert_eq!(paths.positions_dir(), PathBuf::from("root/data/positions"));
+    }
+
+    #[test]
+    fn workspace_shared_data_lives_next_to_repo_root() {
+        let base = tempfile::tempdir().unwrap();
+        let repo = base.path().join("YiXinTrader");
+        let paths = AppPaths::in_workspace(repo.clone(), Product::Scope);
+        assert_eq!(paths.root(), repo.as_path());
+        assert_eq!(paths.data_dir(), base.path().join("YiXinData"));
+        assert_eq!(paths.bars_dir(), base.path().join("YiXinData/bars"));
+        assert_eq!(paths.orders_dir(), repo.join("data/orders"));
+        assert_eq!(paths.positions_dir(), repo.join("data/positions"));
+        assert_eq!(paths.app_config_file(), repo.join("config/app.toml"));
+    }
+
+    #[test]
+    fn workspace_arbitrage_shares_data_but_isolates_orders() {
+        let base = tempfile::tempdir().unwrap();
+        let repo = base.path().join("YiXinArbitrage");
+        let paths = AppPaths::in_workspace(repo.clone(), Product::Arbitrage);
+        assert_eq!(paths.data_dir(), base.path().join("YiXinData"));
+        assert_eq!(paths.orders_dir(), repo.join("data/orders/arbitrage"));
+        assert_eq!(
+            paths.app_config_file(),
+            repo.join("config/app.arbitrage.toml")
+        );
+    }
+
+    #[test]
+    fn installed_shared_data_prefers_new_dir_and_falls_back_to_legacy() {
+        let base = tempfile::tempdir().unwrap();
+        // 全空：首次安装落到系统目录下的 YiXinData
+        assert_eq!(
+            shared_data_in_installed(base.path()),
+            base.path().join("YiXinData")
+        );
+        // 旧版只有 YiXinTrader/data：沿用旧目录，升级后行情不丢
+        std::fs::create_dir_all(base.path().join("YiXinTrader/data")).unwrap();
+        assert_eq!(
+            shared_data_in_installed(base.path()),
+            base.path().join("YiXinTrader/data")
+        );
+        // 新目录已建：优先新目录
+        std::fs::create_dir_all(base.path().join("YiXinData")).unwrap();
+        assert_eq!(
+            shared_data_in_installed(base.path()),
+            base.path().join("YiXinData")
         );
     }
 }

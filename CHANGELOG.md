@@ -13,6 +13,20 @@
    （根与 `src-tauri` 的 `Cargo.toml`/`Cargo.lock`、`ci.yml` 的共享仓 `ref`、本地
    `.cargo/config.toml` 源替换），`--check` 可只校验一致性，然后跑全量测试。
 
+## [v0.35.0] - 2026-12-26
+
+### 新增
+
+- `crates/app/src/paths.rs`：多个产品共用同一份共享行情目录（bars / ticks / audit），
+  避免 Trader / Arbitrage / Scope 各自重复下载。源码工作区固定指向仓库根的兄弟目录
+  `../YiXinData`（如 `D:\Project\YiXinData`），安装形态指向系统数据目录下的
+  `YiXinData` 并兼容旧版 `YiXinTrader/data`、`YiXinScope/data`；`orders/`、
+  `positions/`、`flow/`、`logs/` 等运行产物仍留在各自产品根目录并按产品档案隔离，
+  `AppConfig::data_dir` 覆盖语义不变。
+- `crates/data/src/recorder.rs`：实时 tick 分片文件名追加 pid 与纳秒，
+  `compact` 改为先持 (交易日, 合约) 写锁再读取小文件；多个产品同时采集同一合约时
+  不再互相覆盖分片或误删合并期间新写入的 tick。
+
 ## [v0.34.3] - 2026-12-24
 
 ### 修复
